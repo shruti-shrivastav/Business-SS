@@ -1,0 +1,81 @@
+1) c-35 preet vihar 
+
+client name - Sanjay arora 
+architect - jafar Chaudhary 
+area (inclusive of all floors) - 20,000 sqft
+project estimate cost - 5.5 Cr rupees
+project type - residential
+overall time of completion - 18 months
+
+2) Goa pilani
+
+client name - Govind verma
+architect - Siddharth nayak 
+area (inclusive of all floors) - 16,000 sqft
+project estimate cost - 6.5 Cr rupees
+project type - residential
+overall time of completion - 20 months
+
+3) Jim corbett
+
+client name - Mohmmad Wasif 
+architect - Synthesis architect
+area (inclusive of all floors) - 12,000 sqft
+project estimate cost - 7.0 Cr rupees
+project type - commercial
+overall time of completion - 22 months
+
+4) Punjabi bagh east
+
+client name - Sanjay Aggarwal
+architect - jafar chaudhary
+area (inclusive of all floors) - 18,000 sqft
+project estimate cost - 3.5 Cr rupees
+project type - residential
+overall time of completion - 12 months
+
+5) Punjabi bagh west
+
+client name - Mr. prince, Mr. Sanjay & Mr. Nikunj
+architect - Synthesis architect
+area (inclusive of all floors) - 33,000 sqft
+project estimate cost - 8.0 Cr rupees
+project type - residential
+overall time of completion - 24 months
+
+6) sirca paint nathupur & sirca paint nathupur project 2
+
+client name - Sirca Paints pvt ltd (Sanjay arora)
+architect - Mr. prabhat
+area (inclusive of all floors) - 2+ acre
+project estimate cost - 4.5 Cr rupees
+project type - industrial
+overall time of completion - 12 months
+
+7) sirca paint badli
+
+client name - Sirca Paints pvt ltd (Sanjay arora)
+architect - Mr. prabhat
+area (inclusive of all floors) - 10,000 sqft
+project estimate cost - 3.5 Cr rupees
+project type - industrial / commercial 
+overall time of completion - 12 months
+
+8) vasant vihar
+
+client name - Prakash industries (Mr. Vikram Aggarwal)
+architect - Jaffar Chaudhary 
+area (inclusive of all floors) - 22,000 sqft
+project estimate cost - 5.0 Cr rupees
+project type - residential
+overall time of completion - 18 months
+
+9) Vijay vihar
+
+client name - Mr. Kishan chabbra
+architect - Mr. prabhat
+area (inclusive of all floors) - 6500 sqft
+project estimate cost - 2 Cr rupees
+project type - commercial
+overall time of completion - 10 months
+

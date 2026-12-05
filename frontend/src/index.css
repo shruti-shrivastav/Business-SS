@@ -1,0 +1,534 @@
+@import "tailwindcss";
+
+@theme {
+  --color-earth: #9c4827;
+  --color-earth-light: #b8633f;
+  --color-earth-dark: #7a371d;
+  --color-dark: #23281d;
+  --color-dark-light: #353b2d;
+  --color-background: #f3f0e9;
+  --color-light: #f8f6f1;
+  --color-white: #ffffff;
+  --color-muted: #77736c;
+  --color-muted-light: #9a958d;
+  --color-border: rgba(35, 40, 29, 0.18);
+  --color-border-dark: rgba(248, 246, 241, 0.18);
+
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+
+  --text-display: clamp(3rem, 8vw, 7rem);
+  --text-heading: clamp(2.75rem, 6.5vw, 4.5rem);
+  --text-subheading: clamp(2rem, 4.5vw, 2.5rem);
+  --text-body-lg: clamp(1.125rem, 1.5vw, 1.375rem);
+  --text-body: 1rem;
+  --text-small: 0.875rem;
+  --text-xs: 0.75rem;
+  --text-label: 0.6875rem;
+
+  --pt-nav: 4.5rem;
+}
+
+/* ========================================
+   BASE
+   ======================================== */
+
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    font-weight: 400;
+    line-height: 1.6;
+    color: var(--color-dark);
+    background-color: var(--color-background);
+  }
+
+  ::selection {
+    background-color: var(--color-earth);
+    color: var(--color-white);
+  }
+}
+
+/* ========================================
+   COMPONENTS  (layered — utilities win)
+   ======================================== */
+
+@layer components {
+  /* --- Typography scale --- */
+
+  .text-display {
+    font-size: var(--text-display);
+    font-weight: 400;
+    line-height: 1.02;
+    letter-spacing: -0.025em;
+  }
+
+  .text-heading {
+    font-size: var(--text-heading);
+    font-weight: 500;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+  }
+
+  .text-subheading {
+    font-size: var(--text-subheading);
+    font-weight: 500;
+    line-height: 1.18;
+    letter-spacing: -0.01em;
+  }
+
+  .text-body-lg {
+    font-size: var(--text-body-lg);
+    line-height: 1.6;
+  }
+
+  .text-label {
+    font-size: var(--text-label);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  /* --- Section label (01 — About) --- */
+
+  .section-label {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: var(--text-label);
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    margin-bottom: 1.25rem;
+  }
+
+  @media (min-width: 1024px) {
+    .section-label {
+      margin-bottom: 1.5rem;
+    }
+  }
+
+  .section-label::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background-color: var(--color-border);
+    max-width: 120px;
+  }
+
+  /* --- Buttons --- */
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-family: var(--font-sans);
+    font-size: var(--text-small);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    border: none;
+    background: none;
+  }
+
+  .btn-primary {
+    padding: 1rem 2rem;
+    background-color: var(--color-dark);
+    color: var(--color-light);
+    border: 1px solid var(--color-dark);
+  }
+
+  .btn-primary:hover {
+    background-color: var(--color-earth);
+    border-color: var(--color-earth);
+    color: var(--color-white);
+  }
+
+  .btn-outline {
+    padding: 1rem 2rem;
+    background-color: transparent;
+    color: var(--color-dark);
+    border: 1px solid var(--color-border);
+  }
+
+  .btn-outline:hover {
+    border-color: var(--color-dark);
+  }
+
+  .btn-text {
+    color: var(--color-dark);
+    position: relative;
+  }
+
+  .btn-text::after {
+    content: "";
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 0;
+    height: 1px;
+    background-color: currentColor;
+    transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .btn-text:hover::after {
+    width: 100%;
+  }
+
+  /* --- Layout --- */
+
+  /* No max-width cap: the side gutters are a pure vw clamp, so content
+     edges scale with resolution / device zoom instead of dead-centering
+     past a fixed width. */
+  .container {
+    width: 100%;
+    margin: 0 auto;
+    padding: 0 clamp(1.5rem, 7vw, 12rem);
+  }
+
+  .container-wide {
+    width: 100%;
+    margin: 0 auto;
+    padding: 0 clamp(1.5rem, 7vw, 12rem);
+  }
+
+  .section-padding {
+    padding-top: clamp(4rem, 10vw, 10rem);
+    padding-bottom: clamp(4rem, 10vw, 10rem);
+  }
+
+  /* --- Images --- */
+
+  .img-cover {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  @keyframes slideshowFadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .slideshow-fade-in {
+    animation: slideshowFadeIn 500ms ease-in-out forwards;
+  }
+
+  @keyframes lightboxFadeIn {
+    from {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .lightbox-fade-in {
+    animation: lightboxFadeIn 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .img-reveal {
+    overflow: hidden;
+  }
+
+  .img-reveal img {
+    transform: scale(1.05);
+    transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .img-reveal:hover img {
+    transform: scale(1);
+  }
+
+  /* --- Forms --- */
+
+  .form-field {
+    position: relative;
+    margin-bottom: 1.5rem;
+  }
+
+  .form-label {
+    display: block;
+    font-size: var(--text-label);
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .form-input {
+    width: 100%;
+    padding: 0.875rem 0;
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    color: var(--color-dark);
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--color-border);
+    outline: none;
+    transition: border-color 0.3s ease;
+  }
+
+  .form-input:focus {
+    border-color: var(--color-dark);
+  }
+
+  .form-input::placeholder {
+    color: var(--color-muted-light);
+  }
+
+  textarea.form-input {
+    resize: vertical;
+    min-height: 120px;
+  }
+
+  .form-select {
+    width: 100%;
+    padding: 0.875rem 2rem 0.875rem 0;
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    color: var(--color-dark);
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--color-border);
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2377736C' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.25rem center;
+  }
+
+  .form-select.placeholder {
+    color: var(--color-muted-light);
+  }
+
+  /* Contact form fluid sizing based on viewport height to fit within a single snap screen
+     while gracefully expanding on taller devices. */
+  #contact .form-field {
+    margin-bottom: clamp(0.4rem, 2vh, 1.5rem);
+  }
+
+  #contact .form-label {
+    margin-bottom: clamp(0.25rem, 0.5vh, 0.5rem);
+    font-size: clamp(0.6875rem, 1vh, 0.75rem);
+  }
+
+  #contact .form-input {
+    padding: clamp(0.375rem, 1.25vh, 0.875rem) 0;
+  }
+
+  #contact textarea.form-input {
+    min-height: clamp(44px, 12vh, 120px);
+  }
+
+  #contact .btn-primary {
+    padding: clamp(0.5rem, 1.5vh, 1rem) clamp(1.25rem, 3vw, 2rem);
+  }
+
+  /* --- Focus visibility (never removed) --- */
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-earth);
+    outline-offset: 3px;
+  }
+
+  /* ========================================
+     SCROLL-SNAP — proximity: sections settle
+     on boundaries, wheel input is never trapped
+     ======================================== */
+
+  html.snap-scroll {
+    scroll-snap-type: y mandatory;
+  }
+
+  [data-snap] {
+    scroll-snap-align: start;
+    /* One wheel gesture advances at most one section/service. */
+    scroll-snap-stop: always;
+  }
+
+  /* The footer closes the page: viewport bottom aligns with the document
+     bottom, so scrolling past the contact section rests on the footer
+     instead of snapping back up to #contact's top. */
+  [data-snap-end] {
+    scroll-snap-align: end;
+  }
+
+  /* ========================================
+     SERVICES — global-scroll flashcard
+     Desktop: N × 100dvh strip so one wheel tick = one service.
+     Mobile: N × 50dvh so a normal thumb swipe advances 1–2 services
+     instead of requiring a full screen-height drag per service.
+     ======================================== */
+
+  .services-strip {
+    height: calc(var(--services-steps) * 50dvh);
+  }
+
+  @media (min-width: 1024px) {
+    .services-strip {
+      height: calc(var(--services-steps) * 100dvh);
+    }
+  }
+
+  .services-sticky {
+    position: sticky;
+    top: var(--pt-nav);
+    /* flow position starts right below the fixed navbar (sticky never
+       shifts an element down, so the margin provides the initial offset) */
+    margin-top: var(--pt-nav);
+    height: calc(100dvh - var(--pt-nav));
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .services-sticky::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (min-width: 1024px) {
+    .services-sticky {
+      overflow: hidden;
+    }
+  }
+
+  .services-card-track {
+    position: relative;
+    width: 100%;
+  }
+
+  .services-card {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    will-change: transform, opacity;
+    transition:
+      transform 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* Flashcard Swap: Strictly NO scale change. Directional card glide. */
+  .services-card-active {
+    transform: translateY(0);
+    opacity: 1;
+    z-index: 2;
+  }
+
+  /* Downward scroll: previous card exits upward, incoming card arrives from below */
+  .services-card-exit-up {
+    transform: translateY(-25%);
+    opacity: 0;
+    z-index: 1;
+  }
+
+  .services-card-enter-down {
+    transform: translateY(100%);
+    opacity: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* Upward scroll: previous card exits downward, incoming card arrives from above */
+  .services-card-exit-down {
+    transform: translateY(25%);
+    opacity: 0;
+    z-index: 1;
+  }
+
+  .services-card-enter-up {
+    transform: translateY(-100%);
+    opacity: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .services-img-track {
+    position: relative;
+    height: 100%;
+    width: 100%;
+    max-width: 26rem;
+    aspect-ratio: 3 / 4;
+    margin: 0 auto;
+    overflow: hidden;
+    border-radius: 0.25rem;
+    border: 1px solid var(--color-border-dark);
+    background-color: var(--color-dark-light);
+    box-shadow: 0 20px 45px -15px rgba(0, 0, 0, 0.65);
+    flex-shrink: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .services-card {
+      transition: none;
+    }
+
+    html.snap-scroll {
+      scroll-snap-type: none;
+    }
+  }
+}
+
+/* ========================================
+   REDUCED MOTION — global kill-switch
+   ======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ========================================
+   SCROLLBAR
+   ======================================== */
+
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-background);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-muted-light);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-muted);
+}
