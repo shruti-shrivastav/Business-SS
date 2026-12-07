@@ -28,7 +28,7 @@ const ALL_SERVICES: readonly Service[] = [
     // row on screen) show them too
     photos: [
       "video:dismantling-1", "goa-pilani/03", "sirca-paint-nathupur-1/15", "preet-vihar/22",
-      "video:dismantling-2", "sirca-paint-nathupur-1/16", "video:dismantling-4", "sirca-paint-badli/02",
+      "video:dismantling-2", "sirca-paint-nathupur-1/16", "vasant-vihar/05", "sirca-paint-badli/02",
       "preet-vihar/10", "video:dismantling-3", "punjabi-bagh-east/01", "sirca-paint-nathupur-1/15",
     ],
   },
