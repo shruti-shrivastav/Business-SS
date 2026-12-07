@@ -3,27 +3,33 @@
  * Do not reword; add new copy only with the client's approval.
  */
 
+import { SHOW_PMC } from "../config";
+
 export interface Service {
   id: string;
   name: string;
   desc: string;
-  /** "<slug>/<name>" photo ids for the background photo wall */
+  /** "<slug>/<name>" photo ids for the background photo wall, or
+   *  "video:<name>" for a clip from public/videos */
   photos: readonly string[];
 }
 
 /**
- * The eight services, in the order they happen on a site — the 3D model
- * builds one stage per service in this order.
+ * The services, in the order they happen on a site — the 3D model builds
+ * one stage per service in this order. PMC, the last, is shown only when
+ * SHOW_PMC is on (config.ts).
  */
-export const SERVICES: readonly Service[] = [
+const ALL_SERVICES: readonly Service[] = [
   {
     id: "dismantling",
     name: "Dismantling",
     desc: "Systematic dismantling of existing structures and built elements.",
+    // site clips near the start of each row, so phones (about one tile per
+    // row on screen) show them too
     photos: [
-      "punjabi-bagh-east/01", "goa-pilani/03", "sirca-paint-nathupur-1/15", "preet-vihar/22",
-      "goa-pilani/04", "sirca-paint-nathupur-1/16", "vasant-vihar/05", "sirca-paint-badli/02",
-      "preet-vihar/10", "goa-pilani/03", "punjabi-bagh-east/01", "sirca-paint-nathupur-1/15",
+      "video:dismantling-1", "goa-pilani/03", "sirca-paint-nathupur-1/15", "preet-vihar/22",
+      "video:dismantling-2", "sirca-paint-nathupur-1/16", "video:dismantling-4", "sirca-paint-badli/02",
+      "preet-vihar/10", "video:dismantling-3", "punjabi-bagh-east/01", "sirca-paint-nathupur-1/15",
     ],
   },
   {
@@ -52,8 +58,8 @@ export const SERVICES: readonly Service[] = [
     desc: "Piling and foundation-related works for projects requiring deep foundation solutions.",
     photos: [
       "sirca-paint-nathupur-1/07", "sirca-paint-nathupur-1/09", "preet-vihar/28", "sirca-paint-badli/05",
-      "preet-vihar/29", "sirca-paint-nathupur-1/11", "vasant-vihar/02", "sirca-paint-nathupur-1/front",
-      "preet-vihar/03", "sirca-paint-badli/06", "vasant-vihar/03", "vasant-vihar/04",
+      "preet-vihar/29", "services/piling-2", "vasant-vihar/02", "sirca-paint-nathupur-1/front",
+      "preet-vihar/03", "sirca-paint-badli/06", "vasant-vihar/03", "vasant-vihar/27",
     ],
   },
   {
@@ -97,6 +103,8 @@ export const SERVICES: readonly Service[] = [
     ],
   },
 ];
+
+export const SERVICES: readonly Service[] = SHOW_PMC ? ALL_SERVICES : ALL_SERVICES.filter((s) => s.id !== "pmc");
 
 export const HERO = {
   title: ["We Build", "What You", "Design."],

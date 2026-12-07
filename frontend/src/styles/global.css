@@ -154,7 +154,7 @@ html.menu-open, html.lb-open { overflow: hidden; }
 }
 .pg-row.rev { animation-direction: reverse; margin-left: calc(var(--h) * -0.68); }
 .pg-set:not(.on) .pg-row { animation-play-state: paused; }
-.pg-row img {
+.pg-row img, .pg-row video {
   height: 100%; aspect-ratio: 4 / 3; width: auto; object-fit: cover; border-radius: 2px;
   filter: grayscale(0.35) brightness(0.75) contrast(1.02); background: #22261d;
 }

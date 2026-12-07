@@ -4,6 +4,7 @@
  * page can use it without loading the 3D code.
  */
 import { T_END } from "./timeline";
+import { SHOW_PMC } from "../config";
 
 export interface Pose {
   /** azimuth (rad, 0 = looking from +z), elevation (rad), distance, target */
@@ -36,7 +37,7 @@ const P = (az: number, el: number, dist: number, tx: number, ty: number, tz: num
 type Base = Omit<ChapterState, "loop" | "loopW" | "spin" | "sway">;
 
 /** Hero, then one state per service in build order (data/content.ts) */
-const BASE_STATES: Base[] = [
+const ALL_STATES: Base[] = [
   { T: T_END, pose: P(-0.62, 0.15, 124, 0, 11, 0), dusk: 1, ghost: 0, overlay: 0 }, // hero
   { T: 0.55, pose: P(-0.6, 0.42, 112, 0, 3, -3), dusk: 0, ghost: 0, overlay: 0 }, // dismantling (mid-way: the building half down)
   { T: 2, pose: P(-0.42, 0.6, 138, 0, -3, -2), dusk: 0, ghost: 0.12, overlay: 0 }, // earthwork
@@ -47,6 +48,8 @@ const BASE_STATES: Base[] = [
   { T: 7, pose: P(-0.24, 0.1, 106, 0, 11, 4), dusk: 0.6, ghost: 0, overlay: 0 }, // interior work
   { T: 8, pose: P(-0.72, 0.78, 150, 0, 2, 0), dusk: 0.2, ghost: 0, overlay: 1 }, // pmc
 ];
+// PMC is the last chapter; without it the story ends at interior work
+const BASE_STATES = SHOW_PMC ? ALL_STATES : ALL_STATES.slice(0, -1);
 /** Idle orbit: a slow turn everywhere, a little quicker on the finished
  *  building. Piling and structure show a section cut, so they only sway. */
 const SPIN = [0.07, 0.045, 0.045, 0.045, 0.04, 0.04, 0.05, 0.05, 0.045];

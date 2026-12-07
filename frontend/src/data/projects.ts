@@ -186,7 +186,7 @@ export const projects: Project[] = [
     areaUnit: "sq ft",
     costing: "₹5.0 Cr",
     completionTime: "18 Months",
-    images: makeImages("vasant-vihar", 26, true, "Vasant Vihar Residence"),
+    images: makeImages("vasant-vihar", 27, true, "Vasant Vihar Residence"),
   },
   {
     id: "jim-corbett",
