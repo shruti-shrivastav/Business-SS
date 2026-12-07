@@ -1,0 +1,14 @@
+# Cloudflare Pages caching. Built files carry a content hash: cache for good.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+# Photos change only when re-exported: a month, refreshed in the background
+/thumbs/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/mid/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/large/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/images/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/sm/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400

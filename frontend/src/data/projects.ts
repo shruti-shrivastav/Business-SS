@@ -6,10 +6,28 @@ export const PROJECT_CATEGORIES = [
 ] as const;
 export type ProjectCategory = (typeof PROJECT_CATEGORIES)[number];
 
+import SIZES from "./photo-sizes.json";
+
 export interface ProjectImage {
+  /** Original photograph (JPEG) */
   src: string;
+  /** WebP versions (see scripts/thumbs.sh): 320px, 520px, 1024px, up to 1600px */
+  sm: string;
+  thumb: string;
+  mid: string;
+  large: string;
+  /** Pixel size of the original, for reserving space before load */
+  w: number;
+  h: number;
   alt: string;
 }
+
+/** "/projects/<slug>/<name>.jpeg" -> "/<dir>/<slug>/<name>.webp" */
+const webpOf = (src: string, dir: string) => src.replace(/^\/projects\//, `/${dir}/`).replace(/\.jpe?g$/i, ".webp");
+export const thumbOf = (src: string) => webpOf(src, "thumbs");
+
+/** Responsive `srcset` for a photo */
+export const srcSetOf = (img: ProjectImage) => `${img.sm} 320w, ${img.thumb} 520w, ${img.mid} 1024w, ${img.large} 1600w`;
 
 export interface Project {
   id: string;
@@ -25,7 +43,11 @@ export interface Project {
   costing: string | null;
   completionTime: string | null;
   images: ProjectImage[];
+  /** Index of the cover photo (default: the first) */
+  cover?: number;
 }
+
+export const coverOf = (p: Project) => p.images[p.cover ?? 0] ?? p.images[0]!;
 
 /** Formats single or multi-type project categories for display (e.g. "INDUSTRIAL / COMMERCIAL"). */
 export function formatProjectCategory(project: Project): string {
@@ -38,14 +60,22 @@ export function formatProjectArea(project: Project): string | null {
   return `${project.area} ${project.areaUnit ?? ""}`.trim();
 }
 
-function makeImages(
+function makeImages(slug: string, total: number, hasFront: boolean, title: string): ProjectImage[] {
+  return makeRawImages(slug, total, hasFront, title).map((i) => {
+    const key = i.src.replace(/^\/projects\//, "").replace(/\.jpe?g$/i, "");
+    const [w, h] = (SIZES as Record<string, number[]>)[key] as [number, number] | undefined ?? [1600, 1200];
+    return { ...i, sm: webpOf(i.src, "sm"), thumb: thumbOf(i.src), mid: webpOf(i.src, "mid"), large: webpOf(i.src, "large"), w, h };
+  });
+}
+
+function makeRawImages(
   slug: string,
   total: number,
   hasFront: boolean,
   title: string,
-): ProjectImage[] {
+): Pick<ProjectImage, "src" | "alt">[] {
   if (hasFront) {
-    const list: ProjectImage[] = [
+    const list: Pick<ProjectImage, "src" | "alt">[] = [
       { src: `/projects/${slug}/front.jpeg`, alt: `${title} — Cover` },
     ];
     for (let i = 2; i <= total; i++) {
@@ -187,6 +217,7 @@ export const projects: Project[] = [
     costing: "₹6.5 Cr",
     completionTime: "20 Months",
     images: makeImages("goa-pilani", 7, false, "Goa / Pilani Project"),
+    cover: 2,
   },
   {
     id: "punjabi-bagh-east",
@@ -267,4 +298,13 @@ export function getFeaturedProjectsData(limit = 6): Project[] {
   );
 
   return [...priorityProjects, ...otherProjects].slice(0, limit);
+}
+
+export function getProject(id: string | undefined): Project | undefined {
+  return projects.find((p) => p.id === id);
+}
+
+/** Projects of a type (a project can belong to several) */
+export function projectsOfType(type: ProjectCategory): Project[] {
+  return projects.filter((p) => (p.categories ?? [p.category]).includes(type));
 }

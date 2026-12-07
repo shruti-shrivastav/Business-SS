@@ -1,192 +1,112 @@
-import { useState, useEffect } from "react";
-import { Link, useParams } from "react-router-dom";
-import { getProject, getProjects } from "../services";
-import { useSnapScroll } from "../hooks/useSnapScroll";
-import ProjectSlideshow from "../components/ProjectSlideshow";
-import type { Project } from "../types/project";
-import { formatProjectCategory, formatProjectArea } from "../types/project";
+import { lazy, Suspense, useState } from "react";
+import { Link, Navigate, useParams } from "react-router-dom";
+import { coverOf, formatProjectArea, formatProjectCategory, getProject, projects } from "../data/projects";
+import { Icon } from "../components/Icon";
+import Photo from "../components/Photo";
+import { metaFor, usePageMeta } from "../lib/meta";
 
-type LoadState = "loading" | "ready" | "error";
+// only needed once someone opens a photo
+const Lightbox = lazy(() => import("../components/Lightbox"));
 
-/** ProjectDetail — hero, info, one screen per gallery image, next project. */
 export default function ProjectDetail() {
   const { id } = useParams();
-  const [project, setProject] = useState<Project | null>(null);
-  const [nextProject, setNextProject] = useState<Project | null>(null);
-  const [state, setState] = useState<LoadState>("loading");
-  const [error, setError] = useState("");
-  useSnapScroll();
+  const p = getProject(id);
+  const [lb, setLb] = useState<{ id?: string; i: number } | null>(null);
+  usePageMeta(metaFor(`/projects/${id}`));
 
-  const [prevId, setPrevId] = useState(id);
-  if (prevId !== id) {
-    setPrevId(id);
-    setState("loading");
-    setError("");
-  }
+  if (!p) return <Navigate to="/projects" replace />;
+  const idx = projects.indexOf(p);
+  const next = projects[(idx + 1) % projects.length]!;
+  const prev = projects[(idx - 1 + projects.length) % projects.length]!;
+  const cover = coverOf(p);
+  const coverIdx = p.images.indexOf(cover);
+  // the cover leads; the wall shows every other photo in order
+  const wall = p.images.map((img, i) => ({ img, i })).filter(({ i }) => i !== coverIdx);
+  const open = lb && lb.id === p.id ? lb.i : null;
+  const setOpen = (i: number | null) => setLb(i === null ? null : { id: p.id, i });
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-
-    Promise.all([
-      getProject(id ?? ""),
-      getProjects(null),
-    ])
-      .then(([projectRes, projectsRes]) => {
-        const all = projectsRes.data;
-        setProject(projectRes.data);
-        const idx = all.findIndex((p) => p.id === projectRes.data.id);
-
-        if (idx !== -1 && idx < all.length - 1) {
-          setNextProject(all[idx + 1] ?? null);
-        } else if (all.length > 1) {
-          setNextProject(all[0] ?? null);
-        } else {
-          setNextProject(null);
-        }
-        setState("ready");
-        requestAnimationFrame(() => window.scrollTo(0, 0));
-      })
-      .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "Failed to load project.");
-        setState("error");
-      });
-  }, [id]);
-
-  if (state === "loading") {
-    return (
-      <div
-        data-snap
-        className="bg-background flex min-h-dvh items-center justify-center"
-      >
-        <div className="border-muted/30 border-t-earth h-8 w-8 animate-spin rounded-full border-2" />
-      </div>
-    );
-  }
-
-  if (state === "error") {
-    return (
-      <div
-        data-snap
-        className="bg-background flex min-h-dvh items-center justify-center"
-      >
-        <div className="text-center">
-          <h2 className="text-subheading text-dark mb-4">
-            Something went wrong
-          </h2>
-          <p className="text-small text-muted mb-8">{error}</p>
-          <div className="flex items-center justify-center gap-4">
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="btn btn-primary"
-            >
-              Retry
-            </button>
-            <Link to="/projects" className="btn btn-outline">
-              ← Back to Projects
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!project) {
-    return (
-      <div
-        data-snap
-        className="bg-background flex min-h-dvh items-center justify-center"
-      >
-        <div className="text-center">
-          <h2 className="text-subheading text-dark mb-4">Project not found</h2>
-          <Link to="/projects" className="btn btn-outline">
-            ← Back to Projects
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  const images = project.images;
-  const screenCls = "relative flex min-h-dvh flex-col justify-center pt-18";
+  const facts = (
+    [
+      ["Client", p.clientName],
+      ["Architect", p.architect],
+      ["Site", p.siteAddress],
+      ["Area (Inclusive of All Floors)", formatProjectArea(p)],
+      ["Estimated Cost", p.costing],
+      ["Overall Time of Completion", p.completionTime],
+    ] as const
+  ).filter(([, v]) => v);
 
   return (
-    <>
-      {/* Hero / Slideshow */}
-      <section data-snap className={`${screenCls} bg-dark overflow-hidden`}>
-        <div className="relative h-[55vh] w-full overflow-hidden md:h-[70vh]">
-          {images.length > 0 && (
-            <ProjectSlideshow
-              images={images}
-              alt={project.title}
-              loading="eager"
-            />
-          )}
-        </div>
-      </section>
-
-      {/* Info */}
-      <section data-snap className={`${screenCls} bg-background`}>
-        <div className="container py-16">
-          <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-20">
-            <div className="lg:col-span-7">
-              <div className="mb-6 flex items-center gap-3">
-                <span className="text-label border-border text-muted border px-3 py-1">
-                  {formatProjectCategory(project)}
-                </span>
+    <div className="page pd" key={p.id}>
+      <aside className="pd-info">
+        <div className="pd-sticky">
+          <Link to="/projects" className="back">
+            <Icon name="left" size={16} /> All Projects
+          </Link>
+          <p className="pcat">
+            <span className="pd-num">{String(idx + 1).padStart(2, "0")} / {String(projects.length).padStart(2, "0")}</span>
+            {formatProjectCategory(p)}
+          </p>
+          <h1 className="pd-title">{p.title}</h1>
+          {p.description && <p className="pdesc">{p.description}</p>}
+          <dl className="pd-facts">
+            {facts.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
               </div>
-              <h1 className="text-heading text-dark mb-8">{project.title}</h1>
-              {project.description && (
-                <p className="text-body-lg text-muted leading-relaxed">
-                  {project.description}
-                </p>
-              )}
-            </div>
-
-            <div className="lg:col-span-5">
-              <div className="space-y-5 lg:pt-4">
-                {(
-                  [
-                    ["Client", project.clientName],
-                    ["Architect", project.architect],
-                    ["Site", project.siteAddress],
-                    [
-                      "Area (Inclusive of All Floors)",
-                      formatProjectArea(project),
-                    ],
-                    ["Estimated Cost", project.costing],
-                    ["Overall Time of Completion", project.completionTime],
-                  ] as const
-                ).map(([label, value]) =>
-                  value ? (
-                    <div key={label} className="border-border pb-4 border-b">
-                      <p className="text-label text-muted mb-1">{label}</p>
-                      <p className="text-body text-dark">{value}</p>
-                    </div>
-                  ) : null,
-                )}
-              </div>
-            </div>
+            ))}
+          </dl>
+          <div className="pd-actions">
+            <Link to="/#contact" className="btn btn-earth btn-sm">
+              Start a Project <Icon name="arrow" size={16} />
+            </Link>
+            <span className="pd-step">
+              <Link to={`/projects/${prev.id}`} className="round" aria-label={`Previous project: ${prev.title}`}>
+                <Icon name="left" />
+              </Link>
+              <Link to={`/projects/${next.id}`} className="round" aria-label={`Next project: ${next.title}`}>
+                <Icon name="right" />
+              </Link>
+            </span>
           </div>
         </div>
-      </section>
+      </aside>
 
-      {/* Next project */}
-      {nextProject && (
-        <section data-snap className={`${screenCls} bg-dark`}>
-          <Link to={`/projects/${nextProject.id}`} className="group block">
-            <div className="container py-16 text-center">
-              <p className="text-label text-light/40 mb-4">Next Project</p>
-              <h2 className="text-heading text-light transition-colors duration-300 group-hover:text-earth-light">
-                {nextProject.title}
-              </h2>
-              <span className="text-label text-light/50 group-hover:text-light mt-6 inline-block transition-colors">
-                View Project →
-              </span>
-            </div>
-          </Link>
-        </section>
+      <div className="pd-photos">
+        <button type="button" className="pd-cover" onClick={() => setOpen(coverIdx)} aria-label={`${p.images.length} ${p.images.length === 1 ? "photo" : "photos"}, open full screen`}>
+          <Photo img={cover} sizes="(max-width: 860px) 100vw, 62vw" priority />
+          <span className="pd-count">
+            <Icon name="expand" size={16} /> {p.images.length} {p.images.length === 1 ? "photo" : "photos"}
+          </span>
+        </button>
+        {wall.length > 0 && (
+          <div className="pd-wall">
+            {wall.map(({ img, i }) => (
+              <button key={img.src} type="button" onClick={() => setOpen(i)} aria-label={`Open photo ${i + 1} of ${p.images.length}`}>
+                <Photo img={img} sizes="(max-width: 860px) 50vw, 31vw" />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <Link to={`/projects/${next.id}`} className="pd-next">
+        <Photo img={coverOf(next)} sizes="60vw" alt="" className="pd-next-img" />
+        <span className="pd-next-body">
+          <span className="label-sm">Next Project</span>
+          <b>{next.title}</b>
+          <span className="wcard-go">
+            View Project <Icon name="arrow" size={16} />
+          </span>
+        </span>
+      </Link>
+
+      {open !== null && (
+        <Suspense fallback={null}>
+          <Lightbox photos={p.images} index={open} title={p.title} onChange={setOpen} />
+        </Suspense>
       )}
-    </>
+    </div>
   );
 }

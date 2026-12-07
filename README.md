@@ -1,171 +1,140 @@
 # SS Contractors
 
-Premium construction and execution website — static React + Vite frontend.
+Website for SS Contractors: civil and structural construction, foundations and execution for residential, commercial and industrial projects.
+
+The site is a static React + Vite app with no backend. A live 3D model builds a project stage by stage while visitors scroll through the services.
+
+---
+
+## Quick start
+
+```bash
+cd frontend
+pnpm install          # or npm install
+pnpm dev              # http://localhost:5173
+pnpm build            # type-check, build, prerender every page → frontend/dist
+pnpm preview          # serve the production build
+pnpm lint             # oxlint
+```
 
 ---
 
 ## Architecture
 
 ```
-React + Vite (static)
-        |
-        +── Project data: src/data/projects.ts
-        |
-        +── Local images: public/projects/
-        |       └── <slug>/front.jpeg (primary cover image)
-        |       └── <slug>/02.jpeg, 03.jpeg...
-        |
-        +── Project slideshow: src/components/ProjectSlideshow.tsx
-        |       └── 2.5s cycle, 500ms smooth crossfade, hover/focus pause
-        |
-        +── Contact form: Formz (useformz.com)
-        |
-        +── Deployment: Vercel / Cloudflare Pages
+frontend/
+├── index.html                 page template (per-page tags are filled in at build)
+├── public/
+│   ├── projects/<slug>/*.jpeg client photographs (originals, source for the WebP sizes)
+│   ├── sm|thumbs|mid|large/   WebP at 320 / 520 / 1024 / 1600px (srcset; lightbox uses large)
+│   ├── images/                founder photo, logo
+│   ├── logo.jpeg, favicon.jpeg
+│   └── _headers               cache rules on Cloudflare Pages (vercel.json for Vercel)
+├── scripts/
+│   ├── thumbs.sh              `pnpm images`: WebP sizes + src/data/photo-sizes.json (libvips)
+│   └── prerender.mjs          static HTML per route, robots.txt, sitemap.xml
+└── src/
+    ├── data/
+    │   ├── projects.ts        all projects (client data, word for word), cover photo choice
+    │   ├── photo-sizes.json   photo dimensions (generated)
+    │   └── content.ts         site copy (client wording), services in build order
+    ├── home/
+    │   ├── BuildStory.tsx     pinned 3D story: hero → design → 8 services → handover
+    │   ├── Sections.tsx       our work, for architects, what we build, approach, about + founder
+    │   ├── Contact.tsx        enquiry form + finished building in 3D
+    │   └── Home.tsx
+    ├── pages/
+    │   ├── Projects.tsx       filterable project list (?category=INDUSTRIAL …)
+    │   └── ProjectDetail.tsx  key facts beside the photos (sticky), photo wall, lightbox
+    ├── three/
+    │   ├── model.ts           procedural building + site, animated by a build clock
+    │   ├── loops.ts           small working loop per chapter while the scroll rests
+    │   ├── states.ts          camera pose, light and idle motion per chapter (no three.js)
+    │   ├── core.ts            renderer, lighting, camera, build clock (no page access)
+    │   ├── stage.worker.ts    runs core.ts off the main thread on an OffscreenCanvas
+    │   └── stage.ts           the page's handle: canvas, resizing, worker or on-page fallback
+    ├── lib/
+    │   ├── pager.ts           one gesture = one screen (mouse, trackpad, keys)
+    │   ├── stageHost.ts       shares one lazily-loaded WebGL canvas between sections
+    │   ├── meta.ts            page titles, descriptions, share images
+    │   └── hooks.ts           reduced motion, mobile, reveal, in-view
+    ├── entry-server.tsx       renders a route to HTML at build time
+    ├── components/            Nav, Footer, Photo, PhotoGrid, Lightbox, Icon, Label
+    └── styles/global.css      all styles (design tokens at the top)
 ```
 
-No backend. No database. No admin panel.
+### Home page
+
+Every screen on the home page is a resting point, and **one gesture moves exactly one screen**.
+
+- **Mouse, trackpad and keyboard** (`lib/pager.ts`).
+  - The first wheel event of a gesture glides to the next screen. The rest of that gesture is ignored, including trackpad momentum.
+  - A pause, a change of direction, or a fresh swipe starts a new gesture.
+  - Keyboard: ↑/↓, PgUp/PgDn, Space, Home and End.
+  - Sections taller than the window are paged through.
+- **Touch:** native CSS scroll-snap with `scroll-snap-stop: always`.
+- Browsers' CSS snap is not used for wheels. It snaps small mouse notches back and fights trackpad momentum.
+
+The opening section is pinned: the hero, then the eight services in the order they happen on site.
+
+- **3D model** (`three/`): one building drawn in code, with no model files.
+  - The model, camera and text follow the scroll position continuously, so nothing jumps.
+  - Each service screen shows that stage of the build.
+  - A jump of more than two stages, such as from the finished building to the empty site, uses a short dissolve instead of fast-forwarding.
+  - While a chapter rests, the camera orbits slowly and the chapter plays a small loop (`loops.ts`). Chapters with a section cut (piling, structure) sway instead of turning all the way. Contact turns faster. Reduced motion turns both off.
+  - All 3D work (setup, shader compiling, every frame) runs in a worker on an OffscreenCanvas, so it never blocks scrolling or the page. Browsers without OffscreenCanvas run the same code on the page. Shaders are built in small steps before the model fades in, so no chapter stutters the first time it appears. Grained materials share one shader. Without WebGL the page still works, showing photos and text.
+- **Photo wall** (`components/PhotoGrid.tsx`): faded rows of the client's site photos drift behind the model, one set per service. The sets are the `photos` lists in `content.ts`. A set fades in once its photos are decoded; neighbouring sets load after the page settles.
+
+### Wording
+
+All copy is the client's original wording: `data/content.ts` and `data/projects.ts`. Change it only with the client's approval.
 
 ---
 
-## Local development
+## Adding a project
 
-```bash
-cd frontend
-npm install      # or: pnpm install
-npm run dev      # starts Vite dev server at http://localhost:5173
-```
-
-For the contact form to work in development, create a `.env` file:
-
-```bash
-cp .env.example .env
-# Edit .env and paste your actual Formz endpoint
-```
+1. Put photos in `frontend/public/projects/<slug>/`.
+   - Use `front.jpeg` for the cover, then `02.jpeg`, `03.jpeg`, and so on.
+   - Without a front image, start at `01.jpeg`.
+2. Generate the WebP sizes and dimensions: `pnpm images` (needs [libvips](https://www.libvips.org/), e.g. `pacman -S libvips` / `brew install vips`).
+3. Add an entry to `projects` in `frontend/src/data/projects.ts`, using an existing one as the template. Pass the photo count and whether a `front` image exists to `makeImages(...)`. To use another photo as the cover, set `cover` to its index.
+4. Optional: add `"<slug>/<name>"` photo ids to a service's `photos` list in `content.ts` so they appear on the home-page photo wall.
 
 ---
 
-## Production build
+## Contact form
 
-```bash
-cd frontend
-npm run build    # outputs to frontend/dist/
-```
+- **With Formz:** set `VITE_FORMZ_ENDPOINT` to post enquiries to [Formz](https://useformz.com).
+  1. Create a form at useformz.com and set the notification email in the Formz dashboard.
+  2. Copy the endpoint: `https://api.useformz.com/f/YOUR_FORM_ID`.
+  3. Add it to `frontend/.env` for local use, and to your Vercel or Cloudflare Pages environment variables.
+- **Without a configured endpoint**, including the placeholder from `.env.example`: the form opens the visitor's mail app with the enquiry addressed to `info@sscontractors.com`, prefilled.
 
-**Build command (deployment dashboard):** `npm run build`  
-**Output directory:** `dist`
-
----
-
-## Project Cover Images, Slideshow & Lightbox Preview
-
-- **Primary cover image (`front`):** Look for an image named `front.*` (e.g. `front.jpeg`) in each project folder. This is placed first in `images[]`, used as the initial card display, and shown in Homepage featured projects.
-- **Projects without `front`:** Folders without a `front` file fall back to `01.jpeg` as the cover image.
-- **Automatic slideshow with manual arrows:**
-  - In both the Projects listing and Project Detail hero, only **one** photograph is displayed at a time (no vertical stacking or scroll lists).
-  - Automatically advances every ~2.5 seconds with a smooth 500ms crossfade.
-  - **Manual navigation:** Left and Right chevron buttons allow immediate circular browsing across that project's photographs.
-  - Manual navigation immediately restarts the 2.5-second timer.
-  - **Hover/focus pause:** Moving the cursor over the project image or focusing via keyboard immediately pauses cycling on that card. Moving away resumes cycling from the current image.
-  - **Accessibility:** Respects `prefers-reduced-motion` (displays static cover image).
-  - Pauses when the browser tab is hidden to save CPU/battery.
-  - Projects with only 1 image remain static with navigation arrows hidden.
-- **Full photograph lightbox preview:**
-  - Clicking any photograph opens the complete, uncropped photograph in a full-screen lightbox (`object-fit: contain`).
-  - **Circular lightbox navigation:** Left and Right arrows inside the lightbox allow continuous browsing through all full-size photographs of that project.
-  - **Keyboard support:** <kbd>ArrowLeft</kbd> (previous), <kbd>ArrowRight</kbd> (next), and <kbd>Escape</kbd> (close).
-  - **Full synchronization:** The lightbox and card slideshow share the exact same active image index; closing the lightbox resumes the card slideshow from that exact photograph.
-  - Background scrolling is locked while the lightbox is active.
-
----
-
-## Adding new projects
-
-1. Create a folder under `frontend/public/projects/<project-slug>/`.
-2. Add your project photographs:
-   - Name your primary cover photograph `front.jpeg` (or `front.jpg`).
-   - Name additional photographs `02.jpeg`, `03.jpeg`, etc.
-   - If no `front` image is available, name them `01.jpeg`, `02.jpeg`, etc.
-3. Open `frontend/src/data/projects.ts` and add a new project entry:
-
-```ts
-{
-  id: "your-project-slug",
-  title: "Project Title",
-  clientName: "Client Name",          // or null
-  category: "INDUSTRIAL",             // INDUSTRIAL | RESIDENTIAL | COMMERCIAL
-  siteAddress: "Location, State",     // or null
-  description: "Short description.",  // or null
-  area: null,
-  areaUnit: null,
-  costing: null,
-  images: makeImages("your-project-slug", TOTAL_IMAGES, HAS_FRONT, "Project Title"),
-}
-```
-
-4. Run `npm run build` and redeploy. No backend or database needed.
-
----
-
-## Updating the logo
-
-| Asset | Location |
-|-------|----------|
-| Main logo (navbar) | `frontend/public/logo.jpeg` |
-| Browser favicon | `frontend/public/favicon.jpeg` |
-| Favicon HTML reference | `frontend/index.html` |
-
-Replace `logo.jpeg` / `favicon.jpeg` with an updated file, then rebuild and redeploy.
-
----
-
-## Configuring Formz (contact form)
-
-1. Go to [useformz.com](https://useformz.com) and create an account.
-2. Create a new form and configure your notification email in the Formz dashboard.
-3. Copy your form endpoint URL — format: `https://api.useformz.com/f/YOUR_FORM_ID`.
-4. **Local development:** Add it to `frontend/.env`:
-   ```
-   VITE_FORMZ_ENDPOINT=https://api.useformz.com/f/YOUR_FORM_ID
-   ```
-5. **Production deployment:** Add `VITE_FORMZ_ENDPOINT` as an environment variable in your Vercel or Cloudflare Pages dashboard.
-
-> **Note:** The notification email address is configured inside the Formz dashboard — it is never stored in the React code.
-
-> **Important:** `VITE_FORMZ_ENDPOINT` is a public URL (it goes into your browser bundle). Do not store private API keys in `VITE_` environment variables.
+`VITE_` variables are public and end up in the browser bundle. Never put secrets in them.
 
 ---
 
 ## Deployment
 
-### Vercel
+| | Vercel | Cloudflare Pages |
+|---|---|---|
+| Root directory | `frontend` | `frontend` |
+| Build command | `npm run build` | `npm run build` |
+| Output | `dist` | `dist` |
+| Pages, routing, caching | `vercel.json` (`cleanUrls`) | built in; caching in `public/_headers` |
+| Env | `VITE_FORMZ_ENDPOINT`, `SITE_URL` | `VITE_FORMZ_ENDPOINT`, `SITE_URL` |
 
-- Connect your GitHub/Git repository.
-- Set **Root Directory** to `frontend`.
-- **Build command:** `npm run build`
-- **Output directory:** `dist`
-- Add `VITE_FORMZ_ENDPOINT` in the Vercel Environment Variables dashboard.
-- SPA routing is handled by `vercel.json`.
+### Loading and SEO
 
-### Cloudflare Pages
-
-- Connect your repository.
-- **Build command:** `npm run build`
-- **Build output directory:** `dist`
-- **Root directory:** `frontend`
-- Add `VITE_FORMZ_ENDPOINT` in the Pages environment variables settings.
-- SPA routing is handled by `public/_redirects`.
+- `pnpm build` prerenders every page (`/`, `/projects`, `/projects/<id>`) to static HTML with its own title, description and share tags. Pages show before any script runs, and search engines read the full content. The browser then hydrates that HTML.
+- Set **`SITE_URL`** (e.g. `https://www.example.com`, no trailing slash) in the build environment to add canonical links, absolute share-image URLs and `sitemap.xml`. `robots.txt` is always written.
+- The font (DM Sans) is self-hosted and preloaded. Photos are responsive WebP with reserved space. Off-screen photos load lazily, in parallel, as they near the viewport.
+- Cloudflare Pages serves `index.html` for unknown paths on its own (there is no `404.html`), so there is no `_redirects` file. A redirect-all rule there would hide the prerendered pages.
 
 ---
 
-## Services
+## Services (build order on the site)
 
-01. Civil Structure Construction  
-02. Piling  
-03. PMC  
-04. Renovation  
-05. Dismantling  
-06. Excavation  
-07. Earthwork  
-08. Interior Work  
+01 Dismantling · 02 Earthwork · 03 Excavation · 04 Piling · 05 Civil Structure · 06 Renovation · 07 Interior Work · 08 PMC
 
-Project types: **Industrial · Residential · Commercial**
+Project types: **Residential · Commercial · Industrial**
