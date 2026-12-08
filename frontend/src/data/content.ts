@@ -24,9 +24,9 @@ const ALL_SERVICES: readonly Service[] = [
     name: "Dismantling",
     desc: "Systematic dismantling of existing structures and built elements.",
     photos: [
-      "punjabi-bagh-east/01", "goa-pilani/03", "sirca-paint-nathupur-1/15", "preet-vihar/22",
-      "goa-pilani/04", "sirca-paint-nathupur-1/16", "vasant-vihar/05", "sirca-paint-badli/02",
-      "preet-vihar/10", "goa-pilani/03", "punjabi-bagh-east/01", "sirca-paint-nathupur-1/15",
+      "punjabi-bagh-east/01", "goa-pilern/03", "sirca-paint-nathupur-1/15", "preet-vihar/22",
+      "goa-pilern/04", "sirca-paint-nathupur-1/16", "vasant-vihar/05", "sirca-paint-badli/02",
+      "preet-vihar/10", "goa-pilern/03", "punjabi-bagh-east/01", "sirca-paint-nathupur-1/15",
     ],
   },
   {
@@ -35,7 +35,7 @@ const ALL_SERVICES: readonly Service[] = [
     desc: "Site preparation, soil movement, filling, levelling and related earthwork.",
     photos: [
       "sirca-paint-nathupur-2/02", "sirca-paint-nathupur-2/06", "sirca-paint-nathupur-1/13", "vasant-vihar/08",
-      "sirca-paint-nathupur-2/07", "goa-pilani/07", "sirca-paint-nathupur-2/03", "sirca-paint-nathupur-1/08",
+      "sirca-paint-nathupur-2/07", "goa-pilern/07", "sirca-paint-nathupur-2/03", "sirca-paint-nathupur-1/08",
       "preet-vihar/11", "sirca-paint-nathupur-2/16", "sirca-paint-nathupur-1/04", "sirca-paint-nathupur-2/17",
     ],
   },
@@ -94,9 +94,9 @@ const ALL_SERVICES: readonly Service[] = [
     name: "PMC",
     desc: "Project Management Consultancy including planning, coordination, execution monitoring and project management.",
     photos: [
-      "preet-vihar/12", "sirca-paint-nathupur-1/08", "goa-pilani/06", "preet-vihar/16",
-      "sirca-paint-badli/03", "goa-pilani/02", "preet-vihar/15", "goa-pilani/01",
-      "jim-corbett/13", "preet-vihar/18", "goa-pilani/05", "preet-vihar/17",
+      "preet-vihar/12", "sirca-paint-nathupur-1/08", "goa-pilern/06", "preet-vihar/16",
+      "sirca-paint-badli/03", "goa-pilern/02", "preet-vihar/15", "goa-pilern/01",
+      "jim-corbett/13", "preet-vihar/18", "goa-pilern/05", "preet-vihar/17",
     ],
   },
 ];

@@ -204,19 +204,19 @@ export const projects: Project[] = [
     images: makeImages("jim-corbett", 22, true, "Jim Corbett Project"),
   },
   {
-    id: "goa-pilani",
-    title: "Goa / Pilani Project",
+    id: "goa-pilern",
+    title: "Goa - Pilern Project",
     clientName: "Govind Verma",
     architect: "Siddharth Nayak",
     category: "RESIDENTIAL",
-    siteAddress: "Pilani, Rajasthan / Goa",
+    siteAddress: "Pilern, Goa",
     description:
-      "Residential construction and site execution works across Goa and Pilani.",
+      "Residential construction and site execution works at Pilern, Goa.",
     area: "16,000",
     areaUnit: "sq ft",
     costing: "₹6.5 Cr",
     completionTime: "20 Months",
-    images: makeImages("goa-pilani", 7, false, "Goa / Pilani Project"),
+    images: makeImages("goa-pilern", 10, false, "Goa - Pilern Project"),
     cover: 2,
   },
   {
@@ -265,17 +265,16 @@ export const projects: Project[] = [
 
 /** Homepage "Our Work" featured project priority order */
 export const FEATURED_PRIORITY_IDS: readonly string[] = [
-  "jim-corbett",
-  "sirca-paint-nathupur-1",
   "sirca-paint-nathupur-2",
+  "jim-corbett",
+  "vasant-vihar",
+  "goa-pilern",
 ];
 
 /**
  * Returns projects ordered for the homepage "Our Work" section:
- * 1. Jim Corbett
- * 2. Sirca Paint Factory — Nathupur (Phase 1)
- * 3. Sirca Paint Factory — Nathupur (Phase 2)
- * Followed by all remaining projects in their original existing order.
+ * the projects in FEATURED_PRIORITY_IDS, in that order,
+ * followed by all remaining projects in their original existing order.
  */
 export function getFeaturedProjectsData(limit = 6): Project[] {
   const priorityMap = new Map<string, number>(
