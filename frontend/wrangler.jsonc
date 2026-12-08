@@ -1,0 +1,14 @@
+// Cloudflare Workers config: serves the prerendered site in dist/ as static
+// files (no server code). Used by `npx wrangler deploy` and by Cloudflare's
+// Git integration (Workers & Pages → Import a repository, root directory `frontend`).
+{
+	"name": "ss-contractors",
+	"compatibility_date": "2026-11-01",
+	"assets": {
+		"directory": "./dist",
+		// /projects/<id> is served from projects/<id>.html
+		"html_handling": "auto-trailing-slash",
+		// Unknown paths get the home page, as on Cloudflare Pages
+		"not_found_handling": "single-page-application"
+	}
+}

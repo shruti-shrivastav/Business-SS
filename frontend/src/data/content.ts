@@ -9,8 +9,7 @@ export interface Service {
   id: string;
   name: string;
   desc: string;
-  /** "<slug>/<name>" photo ids for the background photo wall, or
-   *  "video:<name>" for a clip from public/videos */
+  /** "<slug>/<name>" photo ids for the background photo wall */
   photos: readonly string[];
 }
 
@@ -24,12 +23,10 @@ const ALL_SERVICES: readonly Service[] = [
     id: "dismantling",
     name: "Dismantling",
     desc: "Systematic dismantling of existing structures and built elements.",
-    // site clips near the start of each row, so phones (about one tile per
-    // row on screen) show them too
     photos: [
-      "video:dismantling-1", "goa-pilani/03", "sirca-paint-nathupur-1/15", "preet-vihar/22",
-      "video:dismantling-2", "sirca-paint-nathupur-1/16", "vasant-vihar/05", "sirca-paint-badli/02",
-      "preet-vihar/10", "video:dismantling-3", "punjabi-bagh-east/01", "sirca-paint-nathupur-1/15",
+      "punjabi-bagh-east/01", "goa-pilani/03", "sirca-paint-nathupur-1/15", "preet-vihar/22",
+      "goa-pilani/04", "sirca-paint-nathupur-1/16", "vasant-vihar/05", "sirca-paint-badli/02",
+      "preet-vihar/10", "goa-pilani/03", "punjabi-bagh-east/01", "sirca-paint-nathupur-1/15",
     ],
   },
   {

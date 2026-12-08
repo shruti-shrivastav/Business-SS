@@ -5,6 +5,7 @@ import Label from "../components/Label";
 import { hostVisible, loadStage, relayout, type HostEntry } from "../lib/stageHost";
 import type { ChapterState } from "../three/stage";
 import { useIsMobile } from "../lib/hooks";
+import { createTurnstile, type TurnstileHandle } from "../lib/turnstile";
 
 interface FormState {
   name: string;
@@ -18,9 +19,32 @@ interface FormState {
 }
 const EMPTY: FormState = { name: "", company: "", email: "", phone: "", projectType: "", location: "", area: "", message: "" };
 
-const RAW_ENDPOINT = import.meta.env.VITE_FORMZ_ENDPOINT as string | undefined;
-// ignore the placeholder from .env.example
-const ENDPOINT = RAW_ENDPOINT && !RAW_ENDPOINT.includes("YOUR_FORM_ID") ? RAW_ENDPOINT : undefined;
+// FormZero backend (see .env.example). Placeholders from .env.example count as unset.
+const env = (name: string) => {
+  const v = (import.meta.env[name] as string | undefined)?.trim();
+  return v && !v.includes("YOUR_") ? v : undefined;
+};
+const FORMZERO_URL = env("VITE_FORMZERO_URL")?.replace(/\/+$/, "");
+const FORMZERO_KEY = env("VITE_FORMZERO_KEY");
+const FORMZERO_FORM = env("VITE_FORMZERO_FORM") ?? "contact";
+const ENDPOINT = FORMZERO_URL && FORMZERO_KEY ? `${FORMZERO_URL}/api/forms/${encodeURIComponent(FORMZERO_FORM)}/submissions` : undefined;
+// Hidden bot check; FormZero must have the matching TURNSTILE_SECRET_KEY
+const TURNSTILE_SITE_KEY = ENDPOINT ? env("VITE_TURNSTILE_SITE_KEY") : undefined;
+
+// Field names as they appear in the FormZero dashboard and notification email
+// ("project_type" reads as "Project Type")
+const toPayload = (f: FormState) => ({
+  name: f.name,
+  company: f.company,
+  email: f.email,
+  phone: f.phone,
+  project_type: f.projectType,
+  location: f.location,
+  area: f.area,
+  message: f.message,
+});
+
+const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let contactState: ChapterState | null = null;
 
@@ -28,9 +52,35 @@ export default function Contact() {
   const stageRef = useRef<HTMLDivElement>(null);
   const mobile = useIsMobile();
   const [form, setForm] = useState<FormState>(EMPTY);
-  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "mailto" | "error">("idle");
+  // "done" is the short beat where the button shows a check before the thank-you panel
+  const [status, setStatus] = useState<"idle" | "sending" | "done" | "sent" | "mailto" | "error">("idle");
+  const [shake, setShake] = useState(0);
   const [err, setErr] = useState("");
   const [has3d, setHas3d] = useState(false);
+  const tsBoxRef = useRef<HTMLDivElement>(null);
+  const turnstileRef = useRef<TurnstileHandle | null>(null);
+
+  // Start the bot check as the contact section comes near, so a token is
+  // usually ready by the time someone presses Send
+  useEffect(() => {
+    const el = tsBoxRef.current;
+    const section = el?.closest("section");
+    if (!TURNSTILE_SITE_KEY || !el || !section) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e?.isIntersecting || turnstileRef.current) return;
+        io.disconnect();
+        turnstileRef.current = createTurnstile(el, TURNSTILE_SITE_KEY, "contact");
+      },
+      { rootMargin: "800px 0px" },
+    );
+    io.observe(section);
+    return () => {
+      io.disconnect();
+      turnstileRef.current?.destroy();
+      turnstileRef.current = null;
+    };
+  }, []);
 
   // the finished building, shown beside the form
   const mobileRef = useRef(mobile);
@@ -86,18 +136,36 @@ export default function Contact() {
     }
     setStatus("sending");
     setErr("");
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 20000);
     try {
+      let turnstileToken: string | null = null;
+      if (TURNSTILE_SITE_KEY) {
+        if (!turnstileRef.current && tsBoxRef.current) {
+          turnstileRef.current = createTurnstile(tsBoxRef.current, TURNSTILE_SITE_KEY, "contact");
+        }
+        turnstileToken = (await turnstileRef.current?.token()) ?? null;
+        if (!turnstileToken) throw new Error();
+      }
       const r = await fetch(ENDPOINT, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(form),
+        headers: { "Content-Type": "application/json", Accept: "application/json", "X-API-Key": FORMZERO_KEY! },
+        body: JSON.stringify({ ...toPayload(form), ...(turnstileToken ? { "cf-turnstile-response": turnstileToken } : {}) }),
+        signal: abort.signal,
       });
-      if (!r.ok) throw new Error("Submission failed. Please try again.");
+      if (!r.ok) throw new Error();
+      setStatus("done");
+      await new Promise((res) => setTimeout(res, reducedMotion() ? 150 : 900));
       setStatus("sent");
       setForm(EMPTY);
-    } catch (x) {
+    } catch {
       setStatus("error");
-      setErr(x instanceof Error ? x.message : "Submission failed. Please try again.");
+      setErr("Submission failed. Please try again.");
+      setShake((n) => n + 1);
+    } finally {
+      clearTimeout(timer);
+      // Tokens are single-use: get a fresh one for the next send
+      turnstileRef.current?.renew();
     }
   }
 
@@ -170,8 +238,24 @@ export default function Contact() {
               <textarea name="message" rows={2} value={form.message} onChange={set("message")} placeholder="Tell us about your project..." />
             </label>
             <div className="w form-row">
-              <button className="btn btn-earth" type="submit" disabled={status === "sending"}>
-                {status === "sending" ? "Sending..." : "Send Enquiry"} <Icon name="arrow" size={18} />
+              <button
+                key={shake}
+                className={`btn btn-earth btn-submit is-${status}${shake ? " shook" : ""}`}
+                type="submit"
+                disabled={status === "sending" || status === "done"}
+                aria-busy={status === "sending"}
+              >
+                <span className="bs-text">
+                  <span aria-hidden={status === "sending" || status === "done"}>Send Enquiry</span>
+                  <span aria-hidden={status !== "sending" && status !== "done"}>Sending...</span>
+                </span>
+                <Icon name="arrow" size={18} />
+                <span className="bs-check" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 12.5l5 5L20 6.5" pathLength={1} />
+                  </svg>
+                </span>
+                <span className="bs-bar" aria-hidden="true" />
               </button>
               <a href={`mailto:${CONTACT.email}`} className="mail">
                 <Icon name="mail" size={18} />
@@ -180,6 +264,8 @@ export default function Contact() {
             </div>
           </form>
         )}
+        {/* Turnstile lives here; it stays empty unless Cloudflare needs a click */}
+        <div className="ts-box" ref={tsBoxRef} />
       </div>
     </section>
   );

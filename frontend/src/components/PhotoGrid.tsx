@@ -1,13 +1,9 @@
-import { memo, useEffect, useRef, useState } from "react";
-import { useReducedMotion } from "../lib/hooks";
+import { memo, useEffect, useState } from "react";
 
 /**
  * Background wall of site photographs: brick-bond rows drifting sideways in
  * alternating directions. One set per chapter; sets cross-fade. Rows move
  * with CSS transforms only, so the main thread stays free.
- *
- * An id "video:<name>" is a muted, looping site clip (public/videos, made by
- * scripts/videos.py) instead of a photo.
  *
  *   |----|----|-----|
  *   --|----|----|----
@@ -16,38 +12,6 @@ interface Props {
   sets: readonly (readonly string[])[];
   active: number;
   rows?: number;
-}
-
-const VIDEO = "video:";
-const tileSrc = (id: string) => (id.startsWith(VIDEO) ? `/videos/${id.slice(VIDEO.length)}.webp` : `/thumbs/${id}.webp`);
-
-/** A clip tile: plays only while its chapter is showing and it is on
- *  screen (the rows drift), so few decode at once. Poster until then. */
-function WallVideo({ name, on }: { name: string; on: boolean }) {
-  const ref = useRef<HTMLVideoElement>(null);
-  const [inView, setInView] = useState(false);
-  const reduced = useReducedMotion();
-  useEffect(() => {
-    const v = ref.current;
-    if (!v) return;
-    const io = new IntersectionObserver(([e]) => setInView(!!e?.isIntersecting));
-    io.observe(v);
-    return () => io.disconnect();
-  }, []);
-  useEffect(() => {
-    const v = ref.current;
-    if (!v) return;
-    if (on && inView && !reduced) {
-      v.muted = true; // autoplay needs it set as a property
-      void v.play().catch(() => {});
-    } else v.pause();
-  }, [on, inView, reduced]);
-  return (
-    <video ref={ref} poster={tileSrc(VIDEO + name)} muted loop playsInline preload="none" disablePictureInPicture width={520} height={390}>
-      <source src={`/videos/${name}.webm`} type='video/webm; codecs="av01.0.04M.08"' />
-      <source src={`/videos/${name}.mp4`} type='video/mp4; codecs="avc1.64001F"' />
-    </video>
-  );
 }
 
 function rowItems(list: readonly string[], row: number, perRow: number) {
@@ -82,7 +46,7 @@ function PhotoGrid({ sets, active, rows = 3 }: Props) {
     mounted.forEach((si) => {
       if (ready.has(si)) return;
       const urls = new Set<string>();
-      for (let r = 0; r < rows; r++) rowItems(sets[si]!, r, 6).forEach((id) => urls.add(tileSrc(id)));
+      for (let r = 0; r < rows; r++) rowItems(sets[si]!, r, 6).forEach((id) => urls.add(`/thumbs/${id}.webp`));
       void Promise.all(
         [...urls].map((u) => {
           const img = new Image();
@@ -105,13 +69,9 @@ function PhotoGrid({ sets, active, rows = 3 }: Props) {
               const items = rowItems(list, r, 6);
               return (
                 <div key={r} className={`pg-row ${r % 2 ? "rev" : ""}`} style={{ animationDuration: `${70 + r * 14}s` }}>
-                  {[...items, ...items].map((id, i) =>
-                    id.startsWith(VIDEO) ? (
-                      <WallVideo key={i} name={id.slice(VIDEO.length)} on={si === active} />
-                    ) : (
-                      <img key={i} src={tileSrc(id)} alt="" width={520} height={390} decoding="async" fetchPriority="low" draggable={false} />
-                    ),
-                  )}
+                  {[...items, ...items].map((id, i) => (
+                    <img key={i} src={`/thumbs/${id}.webp`} alt="" width={520} height={390} decoding="async" fetchPriority="low" draggable={false} />
+                  ))}
                 </div>
               );
             })}
