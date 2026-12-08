@@ -163,7 +163,7 @@ export const CONTACT = {
   sent: "Enquiry Sent",
   sentText: "Thank you for your enquiry. We will get back to you shortly.",
   again: "Send Another Enquiry",
-  email: "info@sscontractors.com",
+  email: "sscontractors.business@gmail.com",
 } as const;
 
 export const FOOTER_TEXT = "Construction and execution for industrial, residential and commercial projects.";

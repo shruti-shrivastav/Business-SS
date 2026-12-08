@@ -119,7 +119,7 @@ These variables are read **at build time** and end up in the public JavaScript. 
 | `VITE_FORMZERO_FORM` | no | The form's ID in FormZero. Default `contact` (a form named "Contact") |
 | `VITE_TURNSTILE_SITE_KEY` | no | Cloudflare Turnstile site key for the hidden bot check (see below) |
 
-- **Without `VITE_FORMZERO_URL` and `VITE_FORMZERO_KEY`**, including the placeholders from `.env.example`, the form opens the visitor's email app with the enquiry addressed to `info@sscontractors.com`, prefilled.
+- **Without `VITE_FORMZERO_URL` and `VITE_FORMZERO_KEY`**, including the placeholders from `.env.example`, the form opens the visitor's email app with the enquiry addressed to `sscontractors.business@gmail.com`, prefilled.
 - **Spam protection** is done by FormZero: only the website in its `ALLOWED_ORIGINS` may submit, plus rate limits, a honeypot field and, optionally, Turnstile.
 - **Turnstile (optional, recommended).** It's invisible, and it loads only when the contact section comes near.
   1. In the Cloudflare dashboard, open **Turnstile → Add widget**.
