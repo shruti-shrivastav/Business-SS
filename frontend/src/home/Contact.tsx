@@ -24,12 +24,12 @@ const env = (name: string) => {
   const v = (import.meta.env[name] as string | undefined)?.trim();
   return v && !v.includes("YOUR_") ? v : undefined;
 };
-const FORMZERO_URL = env("VITE_FORMZERO_URL")?.replace(/\/+$/, "");
-const FORMZERO_KEY = env("VITE_FORMZERO_KEY");
+const FORMZERO_URL = (env("VITE_FORMZERO_URL") ?? "https://formzero.sscontractors-business.workers.dev").replace(/\/+$/, "");
+const FORMZERO_KEY = env("VITE_FORMZERO_KEY") ?? "";
 const FORMZERO_FORM = env("VITE_FORMZERO_FORM") ?? "contact";
-const ENDPOINT = FORMZERO_URL && FORMZERO_KEY ? `${FORMZERO_URL}/api/forms/${encodeURIComponent(FORMZERO_FORM)}/submissions` : undefined;
+const ENDPOINT = `${FORMZERO_URL}/api/forms/${encodeURIComponent(FORMZERO_FORM)}/submissions`;
 // Hidden bot check; FormZero must have the matching TURNSTILE_SECRET_KEY
-const TURNSTILE_SITE_KEY = ENDPOINT ? env("VITE_TURNSTILE_SITE_KEY") : undefined;
+const TURNSTILE_SITE_KEY = env("VITE_TURNSTILE_SITE_KEY");
 
 // Field names as they appear in the FormZero dashboard and notification email
 // ("project_type" reads as "Project Type")
@@ -53,7 +53,7 @@ export default function Contact() {
   const mobile = useIsMobile();
   const [form, setForm] = useState<FormState>(EMPTY);
   // "done" is the short beat where the button shows a check before the thank-you panel
-  const [status, setStatus] = useState<"idle" | "sending" | "done" | "sent" | "mailto" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "sending" | "done" | "sent" | "error">("idle");
   const [shake, setShake] = useState(0);
   const [err, setErr] = useState("");
   const [has3d, setHas3d] = useState(false);
@@ -124,16 +124,6 @@ export default function Contact() {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     if (fd.get("_gotcha")) return;
-    if (!ENDPOINT) {
-      // no form backend configured: hand the enquiry to the visitor's mail app
-      const body = Object.entries(form)
-        .filter(([, v]) => v)
-        .map(([k, v]) => `${k}: ${v}`)
-        .join("\n");
-      window.location.href = `mailto:${CONTACT.email}?subject=${encodeURIComponent("Project enquiry — " + (form.name || "website"))}&body=${encodeURIComponent(body)}`;
-      setStatus("mailto");
-      return;
-    }
     setStatus("sending");
     setErr("");
     const abort = new AbortController();
@@ -149,7 +139,7 @@ export default function Contact() {
       }
       const r = await fetch(ENDPOINT, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json", "X-API-Key": FORMZERO_KEY! },
+        headers: { "Content-Type": "application/json", Accept: "application/json", "X-API-Key": FORMZERO_KEY },
         body: JSON.stringify({ ...toPayload(form), ...(turnstileToken ? { "cf-turnstile-response": turnstileToken } : {}) }),
         signal: abort.signal,
       });
@@ -179,14 +169,14 @@ export default function Contact() {
         </h2>
         <p className="lead">{CONTACT.text}</p>
 
-        {status === "sent" || status === "mailto" ? (
+        {status === "sent" ? (
           <div className="sent" role="status">
             <span className="sent-ic">
               <Icon name="check" size={26} />
             </span>
             <h3>{CONTACT.sent}</h3>
             <p>
-              {status === "sent" ? CONTACT.sentText : `Your email app should open with your enquiry. If it doesn't, write to ${CONTACT.email}.`}
+              {CONTACT.sentText}
             </p>
             <button type="button" className="btn btn-line" onClick={() => setStatus("idle")}>
               {CONTACT.again}
