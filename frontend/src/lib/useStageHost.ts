@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef } from "react";
 import { hostVisible, isCurrent, loadStage, relayout, type HostEntry } from "./stageHost";
-import type { ChapterState, Layout, Stage } from "../three/stage";
+import type { Stage } from "../three/stage";
+// no three.js in here: the chapter maths is there before the 3D code loads
+import { stateAt, type ChapterState, type Layout } from "../three/states";
 
 interface Options {
   layout: (mobile: boolean) => Layout;
@@ -29,17 +31,18 @@ export function useStageHost(el: React.RefObject<HTMLElement | null>, opts: Opti
     const host = el.current;
     if (!host) return;
     const mq = matchMedia(MOBILE);
-    let stateAt: typeof import("../three/stage").stateAt | null = null;
     const scratch: ChapterState = { T: 0, pose: { az: 0, el: 0, dist: 0, tx: 0, ty: 0, tz: 0 }, dusk: 0, ghost: 0, overlay: 0, loop: 0, loopW: 0, spin: 0, sway: 0 };
     const entry: HostEntry = {
       el: host,
       layout: () => optsRef.current.layout(mq.matches),
-      state: () => stateAt!(optsRef.current.progress(), scratch),
+      state: () => stateAt(optsRef.current.progress(), scratch),
       intro: optsRef.current.intro,
     };
     entryRef.current = entry;
     let alive = true;
-    let io: IntersectionObserver | null = null;
+    // watched from the start, so the stage is shown the moment it is ready
+    const io = new IntersectionObserver(([e]) => hostVisible(entry, !!e?.isIntersecting));
+    io.observe(host);
     const onMq = () => void relayout(entry);
     mq.addEventListener("change", onMq);
     // the framing depends on the screen size, so re-send it after a resize
@@ -49,25 +52,17 @@ export function useStageHost(el: React.RefObject<HTMLElement | null>, opts: Opti
       rz = requestAnimationFrame(onMq);
     };
     addEventListener("resize", onResize);
-    loadStage().then(async (s) => {
+    void loadStage().then((s) => {
       if (!alive) return;
-      if (!s) {
-        optsRef.current.onNoGL?.();
-        return;
-      }
-      const m = await import("../three/stage");
-      if (!alive) return;
-      stateAt = m.stateAt;
-      stageRef.current = s;
-      io = new IntersectionObserver(([e]) => hostVisible(entry, !!e?.isIntersecting));
-      io.observe(host);
+      if (s) stageRef.current = s;
+      else optsRef.current.onNoGL?.();
     });
     return () => {
       alive = false;
       mq.removeEventListener("change", onMq);
       removeEventListener("resize", onResize);
       cancelAnimationFrame(rz);
-      io?.disconnect();
+      io.disconnect();
       hostVisible(entry, false);
       stageRef.current = null;
     };

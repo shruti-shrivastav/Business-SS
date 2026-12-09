@@ -719,6 +719,9 @@ export function buildModel(): Model {
           if (placePart(p, T)) mesh.setMatrixAt(n++, _m);
         }
         mesh.count = n;
+        // nothing placed: not drawn at all (an empty batch would still get
+        // its shaders built on the first frame, slowing it down)
+        mesh.visible = n > 0;
         mesh.instanceMatrix.needsUpdate = true;
       }
       // crane: rises during piling, leaves during handover

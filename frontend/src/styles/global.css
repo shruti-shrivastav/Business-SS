@@ -167,7 +167,7 @@ html.menu-open, html.lb-open { overflow: hidden; }
     linear-gradient(180deg, rgba(23, 26, 18, 0.7) 0%, rgba(23, 26, 18, 0.1) 24%, rgba(23, 26, 18, 0) 74%, rgba(23, 26, 18, 0.8) 100%);
 }
 .stage { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.stage-canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; animation: fade-in 1s ease; }
+.stage-canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; }
 
 /* chapter text — opacity/transform are driven by scroll position (JS) */
 .story-text { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
@@ -696,5 +696,4 @@ html.menu-open, html.lb-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .js .rv { opacity: 1; transform: none; transition: none; }
   .pg-row, .scroll-cue i { animation: none; }
-  .stage-canvas { animation: none; }
 }

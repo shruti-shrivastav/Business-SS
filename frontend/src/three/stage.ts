@@ -28,6 +28,22 @@ export interface Stage {
 const MOBILE = "(max-width: 860px)";
 const REDUCED = "(prefers-reduced-motion: reduce)";
 
+/** The worker the home page's HTML starts early (scripts/prerender.mjs),
+ *  with its canvas and the messages it sent before this code loaded */
+interface Boot {
+  worker: Worker;
+  canvas: HTMLCanvasElement;
+  queue: unknown[];
+}
+
+/** Resolves once the page has painted and the main thread is free */
+function idle(): Promise<void> {
+  return new Promise((done) => {
+    const go = () => ("requestIdleCallback" in window ? requestIdleCallback(() => done(), { timeout: 700 }) : setTimeout(done, 120));
+    requestAnimationFrame(() => setTimeout(go, 0));
+  });
+}
+
 function makeCanvas() {
   const c = document.createElement("canvas");
   c.setAttribute("aria-hidden", "true");
@@ -43,18 +59,25 @@ interface Backend {
   stop(): void;
 }
 
-/** Runs the stage in a worker; resolves once its shaders are built */
-function inWorker(canvas: HTMLCanvasElement, opts: CoreOptions, onFade: (o: number) => void): Promise<Backend> {
+/** Messages from the worker (stage.worker.ts) */
+type FromWorker =
+  | { type: "fade"; o: number }
+  | { type: "stats"; stats: Stats }
+  | { type: "ready"; stats: Stats }
+  | { type: "error"; error: string };
+
+/** Runs the stage in a worker (a new one, or the one the page started
+ *  early); resolves once the first frame's shaders are built */
+function inWorker(canvas: HTMLCanvasElement, opts: CoreOptions, onFade: (o: number) => void, boot?: Boot): Promise<Backend> {
   return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL("./stage.worker.ts", import.meta.url), { type: "module" });
+    const worker = boot?.worker ?? new Worker(new URL("./stage.worker.ts", import.meta.url), { type: "module" });
     let stats: Stats = { fps: 0, T: 0, settled: false, calls: 0, programs: 0 };
     const backend: Backend = {
       send: (m) => worker.postMessage(m),
       stats: () => stats,
       stop: () => worker.terminate(),
     };
-    worker.onmessage = (e) => {
-      const m = e.data;
+    const onMessage = (m: FromWorker) => {
       if (m.type === "fade") onFade(m.o);
       else if (m.type === "stats") stats = m.stats;
       else if (m.type === "ready") {
@@ -65,10 +88,16 @@ function inWorker(canvas: HTMLCanvasElement, opts: CoreOptions, onFade: (o: numb
         reject(new Error(m.error));
       }
     };
+    worker.onmessage = (e: MessageEvent<FromWorker>) => onMessage(e.data);
     worker.onerror = (e) => {
       worker.terminate();
       reject(e);
     };
+    if (boot) {
+      // already running: catch up on what it said so far
+      (boot.queue.splice(0) as FromWorker[]).forEach(onMessage);
+      return;
+    }
     const off = canvas.transferControlToOffscreen();
     worker.postMessage({ type: "init", canvas: off, opts }, [off]);
   });
@@ -84,17 +113,35 @@ async function onPage(canvas: HTMLCanvasElement, opts: CoreOptions, onFade: (o: 
 export async function createStage(): Promise<Stage> {
   const reducedMq = matchMedia(REDUCED);
   const opts: CoreOptions = { mobile: matchMedia(MOBILE).matches, dpr: devicePixelRatio || 1, reduced: reducedMq.matches };
-  let canvas = makeCanvas();
-  const fader = (o: number) => (canvas.style.opacity = o >= 1 ? "" : o.toFixed(3));
+  const w = window as { __stageBoot?: Boot };
+  const boot = w.__stageBoot;
+  delete w.__stageBoot;
+  let canvas = boot?.canvas ?? makeCanvas();
+  // The first frame fades in here, in CSS, so the fade keeps going while the
+  // 3D core is busy building the rest (see core.ts); later dissolves follow
+  // the core frame by frame
+  let first = true;
+  const fader = (o: number) => {
+    if (first) {
+      first = false;
+      const c = canvas;
+      void getComputedStyle(c).opacity; // start the transition from 0
+      c.style.transition = "opacity 0.3s ease";
+      c.addEventListener("transitionend", () => (c.style.transition = ""), { once: true });
+    }
+    canvas.style.opacity = o >= 1 ? "" : o.toFixed(3);
+  };
 
   let backend: Backend;
   const workers = typeof Worker !== "undefined" && "transferControlToOffscreen" in HTMLCanvasElement.prototype;
   try {
     if (!workers) throw new Error("no OffscreenCanvas");
-    backend = await inWorker(canvas, opts, fader);
+    backend = await inWorker(canvas, opts, fader, boot);
   } catch {
-    // a canvas handed to a worker cannot be used here: start over with a new one
+    // a canvas handed to a worker cannot be used here: start over with a new
+    // one. On the page, the 3D is only set up once the page is on screen.
     canvas = makeCanvas();
+    await idle();
     backend = await onPage(canvas, opts, fader);
   }
 

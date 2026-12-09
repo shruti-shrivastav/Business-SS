@@ -12,6 +12,8 @@ import { buildModel, STAGE_SECONDS, T_END } from "./model";
 import { CHAPTER_STATES, stateAt, type ChapterState, type Layout, type Rect } from "./states";
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/** The build clock on load: the site starts cleared and builds up */
+const T_START = 1;
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 /** Hands the main thread back to the browser between setup steps */
@@ -71,11 +73,24 @@ export async function createCore(canvas: HTMLCanvasElement | OffscreenCanvas, op
 
   await breathe();
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  // small environment: it only feeds soft reflections on glass and metal
-  const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04, 0.1, 100, { size: 64 });
-  scene.environment = envRT.texture;
+  // Small environment: it only feeds soft reflections on glass and metal.
+  // It is made while the first frame's shaders compile (see the end); until
+  // then a stand-in of the same kind and size lets them compile already:
+  // three.js keys shaders on the map's kind and height, not its content.
+  const ENV_SIZE = 64;
+  const envStub = new THREE.Texture();
+  envStub.mapping = THREE.CubeUVReflectionMapping;
+  envStub.image = { width: 3 * Math.max(ENV_SIZE, 16 * 7), height: 4 * ENV_SIZE };
+  scene.environment = envStub;
   scene.environmentIntensity = 0.5;
+  let envRT: THREE.WebGLRenderTarget | null = null;
+  const makeEnv = () => {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    envRT = pmrem.fromScene(new RoomEnvironment(), 0.04, 0.1, 100, { size: ENV_SIZE });
+    pmrem.dispose();
+    if (envRT.texture.image.height !== envStub.image.height) console.warn("3D: environment size changed; shaders compile twice");
+    scene.environment = envRT.texture;
+  };
 
   const hemi = new THREE.HemisphereLight("#f3efe6", "#3d3528", 1.2);
   scene.add(hemi);
@@ -98,13 +113,51 @@ export async function createCore(canvas: HTMLCanvasElement | OffscreenCanvas, op
 
   const camera = new THREE.PerspectiveCamera(30, 1, 1, 600);
 
-  // Build every shader before the model is shown, so no chapter stutters
-  // the first time something new appears. Browsers compile shaders one after
-  // another and the page freezes until they are all done (about a second
-  // here), so the scene is drawn in small pieces instead: each step draws
-  // only the objects that bring a new material, compiling its shaders and
-  // its shadow shaders, then yields (to the page, when not in a worker).
-  {
+  // Every shader is built before it is needed, so no chapter stutters the
+  // first time something new appears. With parallel compiling, only the
+  // opening scene's few shaders are built before the model shows; the rest
+  // compile side by side in the background while it fades in, and the
+  // building starts going up once they are ready (allReady).
+  const parallel = renderer.extensions.has("KHR_parallel_shader_compile");
+  let allReady = !parallel;
+  /** Draws the scene once: builds its shadow shaders and uploads its
+   *  geometry. On the canvas itself, not off screen: three.js builds other
+   *  shader variants for off-screen targets. Before the first frame the
+   *  canvas is still hidden; after it, the real frame is drawn over this one
+   *  before anything is shown (see tick). */
+  const warmUp = (all: boolean) => {
+    const saved = new Map<THREE.Object3D, [boolean, boolean]>();
+    scene.traverse((o) => {
+      saved.set(o, [o.visible, o.frustumCulled]);
+      o.frustumCulled = false;
+      if (all) o.visible = true;
+    });
+    renderer.render(scene, camera);
+    saved.forEach(([v, f], o) => {
+      o.visible = v;
+      o.frustumCulled = f;
+    });
+  };
+  camera.position.set(0, 40, 140);
+  camera.lookAt(0, 0, 0);
+  // Started once the first frame is on screen: until then the GPU works on
+  // nothing else, so that frame comes as early as it can
+  let background = !parallel, compiled = false;
+  const startBackground = () => {
+    if (background) return;
+    background = true;
+    void renderer.compileAsync(scene, camera).then(() => {
+      compiled = true;
+      wake();
+    });
+  };
+  // Without parallel compiling, the browser compiles shaders one after
+  // another and the page freezes until they are all done (about a second),
+  // so the scene is drawn in small pieces instead: each step draws only the
+  // objects that bring a new material, compiling its shaders and its shadow
+  // shaders, then yields (to the page, when not in a worker).
+  if (!parallel) {
+    makeEnv();
     const saved = new Map<THREE.Object3D, [boolean, boolean]>();
     const drawables: THREE.Object3D[] = [];
     scene.traverse((o) => {
@@ -145,36 +198,39 @@ export async function createCore(canvas: HTMLCanvasElement | OffscreenCanvas, op
   // The model's real extent at each point of the build (every 1/8 of T),
   // for fitting it to the screen (Layout.fit). Hints (ghost frame, overlay)
   // don't count.
+  // Measured when first needed (the hero needs one), not all up front.
   const BOX_STEP = 0.125;
+  const BOX_LAST = Math.round(T_END / BOX_STEP);
   const boxes: THREE.Box3[] = [];
-  {
-    const part = new THREE.Box3();
-    for (let i = 0; i * BOX_STEP <= T_END + 1e-6; i++) {
-      model.update(i * BOX_STEP, 0);
-      model.root.updateMatrixWorld(true);
-      const box = new THREE.Box3();
-      model.root.traverseVisible((o) => {
-        if (o === model.ghost || o === model.overlay || o.parent === model.overlay) return;
-        const im = o as THREE.InstancedMesh;
-        if (im.isInstancedMesh) {
-          if (im.count === 0) return;
-          im.computeBoundingBox();
-          box.union(part.copy(im.boundingBox!).applyMatrix4(im.matrixWorld));
-        } else if ((o as THREE.Mesh).isMesh) {
-          const g = (o as THREE.Mesh).geometry;
-          if (!g.boundingBox) g.computeBoundingBox();
-          box.union(part.copy(g.boundingBox!).applyMatrix4(o.matrixWorld));
-        }
-      });
-      boxes.push(box);
-      if (i % 16 === 15) await breathe();
-    }
+  const part = new THREE.Box3();
+  function boxIndex(i: number) {
+    let box = boxes[i];
+    if (box) return box;
+    // poses the model at that point of the build; the next frame poses it
+    // back (model.update only skips an unchanged T)
+    model.update(i * BOX_STEP, 0);
+    model.root.updateMatrixWorld(true);
+    box = boxes[i] = new THREE.Box3();
+    model.root.traverseVisible((o) => {
+      if (o === model.ghost || o === model.overlay || o.parent === model.overlay) return;
+      const im = o as THREE.InstancedMesh;
+      if (im.isInstancedMesh) {
+        if (im.count === 0) return;
+        im.computeBoundingBox();
+        box!.union(part.copy(im.boundingBox!).applyMatrix4(im.matrixWorld));
+      } else if ((o as THREE.Mesh).isMesh) {
+        const g = (o as THREE.Mesh).geometry;
+        if (!g.boundingBox) g.computeBoundingBox();
+        box!.union(part.copy(g.boundingBox!).applyMatrix4(o.matrixWorld));
+      }
+    });
+    return box;
   }
   const boxNow = new THREE.Box3();
   function boxAt(t: number) {
-    const f = Math.max(0, Math.min(boxes.length - 1, t / BOX_STEP));
-    const i = Math.floor(f), j = Math.min(boxes.length - 1, i + 1), k = f - i;
-    const a = boxes[i]!, b = boxes[j]!;
+    const f = Math.max(0, Math.min(BOX_LAST, t / BOX_STEP));
+    const i = Math.floor(f), j = Math.min(BOX_LAST, i + 1), k = f - i;
+    const a = boxIndex(i), b = k > 0 ? boxIndex(j) : a;
     boxNow.min.lerpVectors(a.min, b.min, k);
     boxNow.max.lerpVectors(a.max, b.max, k);
     return boxNow;
@@ -206,10 +262,11 @@ export async function createCore(canvas: HTMLCanvasElement | OffscreenCanvas, op
   let spin = 0, swayPhase = 0;
   let reduced = opts.reduced;
   let lastDraw = 0;
-  let T = 1; // the site starts cleared and builds on load
+  let T = T_START;
   let intro = true; // the first build plays faster
-  // dissolve for far jumps; the canvas starts hidden (see stage.ts) and fades in
-  let cutting = false, fade = 0, shownFade = 0;
+  // dissolve for far jumps. The canvas starts hidden; the first frame tells
+  // the page to fade it in (shownFade -1: nothing sent yet, see stage.ts)
+  let cutting = false, fade = 1, shownFade = -1;
   const pose = { ...target.pose };
   let dusk = target.dusk, ghost = 0, overlay = 0;
   let layout: Layout = { shiftX: 0, shiftY: 0, zoom: 1 };
@@ -412,7 +469,7 @@ export async function createCore(canvas: HTMLCanvasElement | OffscreenCanvas, op
       if (T === 0) T = T_END;
       else goal = 0;
     }
-    if (!cutting && !intro && Math.abs(goal - T) > 2.2) cutting = true;
+    if (allReady && !cutting && !intro && Math.abs(goal - T) > 2.2) cutting = true;
     if (cutting) {
       fade = Math.max(0, fade - dt / 0.22);
       if (fade === 0) {
@@ -424,7 +481,8 @@ export async function createCore(canvas: HTMLCanvasElement | OffscreenCanvas, op
       shownFade = fade;
       onFade(fade);
     }
-    if (!cutting && T !== goal) {
+    // the build waits for its shaders (see allReady)
+    if (allReady && !cutting && T !== goal) {
       const dir = Math.sign(goal - T);
       const stage = Math.min(STAGE_SECONDS.length - 1, Math.max(0, Math.floor(dir > 0 ? T : T - 1e-6)));
       const boost = Math.max(1, Math.abs(goal - T) / 1.6) * (dir < 0 ? 1.8 : 1) * (intro ? 2.6 : 1);
@@ -454,7 +512,40 @@ export async function createCore(canvas: HTMLCanvasElement | OffscreenCanvas, op
     model.setGhost(ghost);
     model.setOverlay(overlay);
     applyLighting();
+    // everything compiled in the background: draw it all once (shadow
+    // shaders, geometry), then the real frame over it
+    if (compiled && !allReady) {
+      warmUp(true);
+      allReady = true;
+    }
     renderer.render(scene, camera);
+    // the first frame is drawn: build everything else from the next one on
+    if (!background) frame(startBackground);
+  }
+
+  // The opening frame's shaders, built before the model is shown. That
+  // frame is set up exactly as tick() sets it up; its shaders are handed to
+  // the driver all at once, the environment is made while they compile, and
+  // the frame is drawn once while the canvas is still hidden.
+  if (parallel) {
+    model.update(T, 0);
+    model.setLoop(loopCh, loopW, loopClock);
+    model.setGhost(ghost);
+    model.setOverlay(overlay);
+    applyLighting();
+    scene.updateMatrixWorld();
+    const drawn: THREE.Object3D[] = [];
+    scene.traverseVisible((o) => {
+      const im = o as THREE.InstancedMesh;
+      if (im.isInstancedMesh ? im.count > 0 : (o as THREE.Mesh).isMesh || (o as THREE.Line).isLine || (o as THREE.Points).isPoints) drawn.push(o);
+    });
+    // compileAsync takes a scene to compile; this stands in for one holding
+    // just those objects (the lights come from the real scene)
+    const opening = { traverse: (f: (o: THREE.Object3D) => void) => drawn.forEach(f), traverseVisible: () => {} } as unknown as THREE.Object3D;
+    const compiling = renderer.compileAsync(opening, camera, scene);
+    makeEnv();
+    await compiling;
+    warmUp(false);
   }
 
   const core: Core = {
@@ -489,9 +580,9 @@ export async function createCore(canvas: HTMLCanvasElement | OffscreenCanvas, op
       target = s;
       if (instant) {
         T = s.T;
-        // stop a dissolve; it (or the first showing) fades in from where it is
+        // stop a dissolve; it fades in from where it is
         cutting = false;
-        fade = shownFade;
+        if (shownFade >= 0) fade = shownFade;
         Object.assign(pose, s.pose);
         easeFitBox(1);
         dusk = s.dusk; ghost = s.ghost; overlay = s.overlay;
@@ -526,8 +617,7 @@ export async function createCore(canvas: HTMLCanvasElement | OffscreenCanvas, op
     dispose() {
       cancelFrame(raf);
       model.dispose();
-      envRT.dispose();
-      pmrem.dispose();
+      envRT?.dispose();
       renderer.dispose();
     },
   };

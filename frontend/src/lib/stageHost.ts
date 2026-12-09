@@ -7,39 +7,21 @@ import type { ChapterState, Layout, Stage } from "../three/stage";
 
 let stagePromise: Promise<Stage | null> | null = null;
 
-export function webglAvailable(): boolean {
-  try {
-    const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
-  } catch {
-    return false;
-  }
-}
-
-/** Resolves once the page has painted and the main thread is free */
-function idle(): Promise<void> {
-  return new Promise((done) => {
-    const go = () => ("requestIdleCallback" in window ? requestIdleCallback(() => done(), { timeout: 700 }) : setTimeout(done, 120));
-    requestAnimationFrame(() => setTimeout(go, 0));
-  });
-}
-
 export function loadStage(): Promise<Stage | null> {
   if (!stagePromise) {
-    // the 3D code downloads at once, in parallel with everything else; it is
-    // only set up after the page is on screen, so text and photos come first
-    stagePromise = webglAvailable()
-      ? Promise.all([import("../three/stage"), idle()])
-          .then(([m]) => m.createStage())
-          .then((s) => {
-            (window as unknown as { __stage?: Stage }).__stage = s;
-            return s;
-          })
-          .catch((e) => {
-            console.error(e);
-            return null;
-          })
-      : Promise.resolve(null);
+    // In a worker the 3D sets itself up off the page, so it starts at once
+    // (on the home page the HTML has already started it). Without WebGL it
+    // fails and the page shows no model.
+    stagePromise = import("../three/stage")
+      .then((m) => m.createStage())
+      .then((s) => {
+        (window as unknown as { __stage?: Stage }).__stage = s;
+        return s;
+      })
+      .catch((e) => {
+        console.error(e);
+        return null;
+      });
   }
   return stagePromise;
 }

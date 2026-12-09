@@ -20,6 +20,25 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").repl
 const template = await fs.readFile(path.join(dist, "index.html"), "utf8");
 const assets = await fs.readdir(path.join(dist, "assets"));
 const font = assets.find((f) => /^dm-sans-latin-opsz-normal.*\.woff2$/.test(f));
+const stageWorker = assets.find((f) => /^stage\.worker-.*\.js$/.test(f));
+if (!stageWorker) throw new Error("prerender: 3D worker chunk (stage.worker-*.js) not found in dist/assets");
+
+// Home page: starts the 3D worker while the page is still loading, so
+// three.js downloads and the GPU gets ready in parallel with everything
+// else. src/three/stage.ts adopts it (window.__stageBoot) and speaks the
+// same messages; the canvas setup and options match makeCanvas() there.
+// dist/index.html is also served for unknown URLs, hence the path check.
+const stageBoot = `<script>(function(){try{
+if(location.pathname!=="/"||typeof Worker==="undefined"||!("transferControlToOffscreen" in HTMLCanvasElement.prototype))return;
+var w=new Worker("/assets/${stageWorker}",{type:"module"}),q=[],c=document.createElement("canvas"),
+m=function(s){return matchMedia(s).matches};
+c.setAttribute("aria-hidden","true");c.className="stage-canvas";c.style.opacity="0";
+w.onmessage=function(e){q.push(e.data)};
+w.onerror=function(e){q.push({type:"error",error:String(e&&e.message||"worker failed")})};
+var o=c.transferControlToOffscreen();
+w.postMessage({type:"init",canvas:o,opts:{mobile:m("(max-width: 860px)"),dpr:devicePixelRatio||1,reduced:m("(prefers-reduced-motion: reduce)")}},[o]);
+window.__stageBoot={worker:w,canvas:c,queue:q};
+}catch(e){}})()</script>`;
 
 const routes = ["/", "/projects", ...projects.map((p) => `/projects/${p.id}`)];
 
@@ -37,6 +56,7 @@ const orgLd = {
 function head(route) {
   const m = metaFor(route);
   const tags = [
+    route === "/" && stageBoot,
     `<title>${esc(m.title)}</title>`,
     `<meta name="description" content="${esc(m.description)}" />`,
     SITE && `<link rel="canonical" href="${esc(abs(route))}" />`,
