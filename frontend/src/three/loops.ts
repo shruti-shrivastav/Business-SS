@@ -7,9 +7,11 @@
  *   2 earthwork     strips of fresh fill drop in, spread, settle flush
  *   3 excavation    the pit floor is lifted out lane by lane
  *   4 piling        a pile is driven into the open section, blow by blow
- *   5-6 structure   the tower crane slews and hoists a load of bars
- *   7 interiors     rooms light up floor by floor, then go dark again
- *   8 PMC           a survey plane rises through every level
+ *   5-7 structure,  the tower crane slews and hoists a load of bars (steel
+ *       MS work,    sections for the MS work)
+ *       envelope
+ *   8 interiors     rooms light up floor by floor, then go dark again
+ *   9 PMC           a survey plane rises through every level
  *
  * `set(chapter, weight, time)` runs every frame. Weight (0..1) fades a loop
  * in when the scroll rests on its chapter and out as it moves on. Every
@@ -220,7 +222,7 @@ export function buildLoops(ctx: LoopContext): Loops {
     hammer.scale.set(1.2, 1.8, 1.2);
   }
 
-  /* ---------- 5-6 crane hoist: cable, hook block and a load of bars ---------- */
+  /* ---------- 5-7 crane hoist: cable, hook block and a load of bars ---------- */
   const hoist = new THREE.Group();
   hoist.position.set(ctx.hookX, ctx.jibY - 0.3, 0);
   const cableGeo = new THREE.BoxGeometry(0.05, 1, 0.05).translate(0, -0.5, 0);
@@ -247,7 +249,7 @@ export function buildLoops(ctx: LoopContext): Loops {
   };
   setHook(12);
 
-  /* ---------- 7 interiors: rooms light up floor by floor ---------- */
+  /* ---------- 8 interiors: rooms light up floor by floor ---------- */
   const sweep = { uSweep: { value: 1000 }, uSweepAmt: { value: 0 } };
   for (const m of ctx.lit) {
     m.onBeforeCompile = (sh) => {
@@ -271,7 +273,7 @@ export function buildLoops(ctx: LoopContext): Loops {
     m.needsUpdate = true;
   }
 
-  /* ---------- 8 PMC: survey plane ---------- */
+  /* ---------- 9 PMC: survey plane ---------- */
   const scanMat = new THREE.MeshBasicMaterial({ color: ctx.overlayColor, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
   const edgeMat = new THREE.LineBasicMaterial({ color: ctx.overlayColor, transparent: true, opacity: 0 });
   owned.push(scanMat, edgeMat);
@@ -299,20 +301,20 @@ export function buildLoops(ctx: LoopContext): Loops {
       if (ch === 4) piling(t, w);
       else pile.visible = hammer.visible = false;
 
-      // crane: hoisting through structure and envelope, slow slew otherwise
-      const hw = ch === 5 || ch === 6 ? w : 0;
+      // crane: hoisting through structure, MS work and envelope, slow slew otherwise
+      const hw = ch >= 5 && ch <= 7 ? w : 0;
       setHook(12 - hw * (4.5 - 4.5 * Math.cos(t * 0.55)));
       ctx.craneJib.rotation.y = -0.15 + Math.sin(t * 0.16) * 0.55 * (0.4 + hw * 0.6);
 
       // interiors: lights come on floor by floor, hold, go off top-down
-      if (ch === 7 && w > 0.01) {
+      if (ch === 8 && w > 0.01) {
         const u = (t / 9) % 1;
         const lo = -3, hi = ctx.top + 3;
         sweep.uSweep.value = u < 0.5 ? lo + (hi - lo) * smooth(u / 0.5) : u < 0.7 ? hi : hi - (hi - lo) * smooth((u - 0.7) / 0.3);
         sweep.uSweepAmt.value = w;
       } else sweep.uSweepAmt.value = 0;
 
-      const showScan = ch === 8 && w > 0.01;
+      const showScan = ch === 9 && w > 0.01;
       scan.visible = showScan;
       if (showScan) {
         const u = (t / 5.5) % 1;

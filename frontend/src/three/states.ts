@@ -44,17 +44,20 @@ const ALL_STATES: Base[] = [
   { T: 3, pose: P(-0.38, 0.66, 128, 0, -5, 1), dusk: 0, ghost: 0, overlay: 0 }, // excavation
   { T: 4, pose: P(-0.32, 0.16, 118, 0, -8, 2), dusk: 0, ghost: 0, overlay: 0 }, // piling
   { T: 5, pose: P(-0.62, 0.2, 150, 0, 6, 0), dusk: 0, ghost: 0, overlay: 0 }, // civil structure
-  { T: 6, pose: P(-0.95, 0.16, 120, 1, 11, 0), dusk: 0.08, ghost: 0, overlay: 0 }, // renovation
-  { T: 7, pose: P(-0.24, 0.1, 106, 0, 11, 4), dusk: 0.6, ghost: 0, overlay: 0 }, // interior work
-  { T: 8, pose: P(-0.72, 0.78, 150, 0, 2, 0), dusk: 0.2, ghost: 0, overlay: 1 }, // pmc
+  { T: 6, pose: P(-1.12, 0.2, 128, -3, 12, 0), dusk: 0, ghost: 0, overlay: 0 }, // ms work: stair on the left flank, frame over the roof
+  { T: 7, pose: P(-0.95, 0.16, 120, 1, 11, 0), dusk: 0.08, ghost: 0, overlay: 0 }, // renovation
+  { T: 8, pose: P(-0.24, 0.1, 106, 0, 11, 4), dusk: 0.6, ghost: 0, overlay: 0 }, // interior work
+  { T: 9, pose: P(-0.72, 0.78, 150, 0, 2, 0), dusk: 0.2, ghost: 0, overlay: 1 }, // pmc
 ];
-// PMC is the last chapter; without it the story ends at interior work
-const BASE_STATES = SHOW_PMC ? ALL_STATES : ALL_STATES.slice(0, -1);
+const PMC = 9;
+// Indexes into ALL_STATES (and SPIN / SWAY / the loops in loops.ts) of the
+// chapters shown: PMC is skipped when it is off.
+const SHOWN = ALL_STATES.map((_, i) => i).filter((i) => SHOW_PMC || i !== PMC);
 /** Idle orbit: a slow turn everywhere, a little quicker on the finished
  *  building. Piling and structure show a section cut, so they only sway. */
-const SPIN = [0.07, 0.045, 0.045, 0.045, 0.04, 0.04, 0.05, 0.05, 0.045];
-const SWAY = [0, 0, 0, 0, 0.32, 0.32, 0, 0, 0];
-export const CHAPTER_STATES: ChapterState[] = BASE_STATES.map((s, i) => ({ ...s, loop: i, loopW: 1, spin: SPIN[i]!, sway: SWAY[i]! }));
+const SPIN = [0.07, 0.045, 0.045, 0.045, 0.04, 0.04, 0.05, 0.05, 0.05, 0.045];
+const SWAY = [0, 0, 0, 0, 0.32, 0.32, 0, 0, 0, 0];
+export const CHAPTER_STATES: ChapterState[] = SHOWN.map((i) => ({ ...ALL_STATES[i]!, loop: i, loopW: 1, spin: SPIN[i]!, sway: SWAY[i]! }));
 export const CONTACT_STATE: ChapterState = { T: T_END, pose: P(0.62, 0.15, 140, 0, 9, 0), dusk: 1, ghost: 0, overlay: 0, loop: 0, loopW: 1, spin: 0.16, sway: 0 };
 
 /** State between chapters: p = 2.5 is halfway from chapter 2 to 3 */

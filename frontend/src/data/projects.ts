@@ -129,7 +129,7 @@ export const projects: Project[] = [
       "Phase 1 civil and structural construction for the Sirca Paints manufacturing plant at Nathupur, Haryana.",
     area: "2+",
     areaUnit: "acres",
-    costing: "₹4.5 Cr",
+    costing: "₹10.5 Cr",
     completionTime: "12 Months",
     images: makeImages(
       "sirca-paint-nathupur-1",
@@ -149,7 +149,7 @@ export const projects: Project[] = [
       "Phase 2 expansion and construction works for the Sirca Paints facility at Nathupur, Haryana.",
     area: "2+",
     areaUnit: "acres",
-    costing: "₹4.5 Cr",
+    costing: "₹10.5 Cr",
     completionTime: "12 Months",
     images: makeImages(
       "sirca-paint-nathupur-2",
@@ -162,7 +162,7 @@ export const projects: Project[] = [
     id: "preet-vihar",
     title: "C-35 Preet Vihar",
     clientName: "Sanjay Arora",
-    architect: "Jafar Chaudhary",
+    architect: "Zafar Masud Chaudhary (Habitat Architects)",
     category: "RESIDENTIAL",
     siteAddress: "C-35, Preet Vihar, Delhi",
     description:
@@ -177,7 +177,7 @@ export const projects: Project[] = [
     id: "vasant-vihar",
     title: "Vasant Vihar Residence",
     clientName: "Prakash Industries (Mr. Vikram Aggarwal)",
-    architect: "Jaffar Chaudhary",
+    architect: "Zafar Masud Chaudhary (Habitat Architects)",
     category: "RESIDENTIAL",
     siteAddress: "Vasant Vihar, Delhi",
     description:
@@ -217,13 +217,13 @@ export const projects: Project[] = [
     costing: "₹6.5 Cr",
     completionTime: "20 Months",
     images: makeImages("goa-pilern", 10, false, "Goa - Pilern Project"),
-    cover: 2,
+    cover: 7,
   },
   {
     id: "punjabi-bagh-east",
     title: "Punjabi Bagh East",
     clientName: "Sanjay Aggarwal",
-    architect: "Jafar Chaudhary",
+    architect: "Zafar Masud Chaudhary (Habitat Architects)",
     category: "RESIDENTIAL",
     siteAddress: "Punjabi Bagh East, Delhi",
     description: "Residential construction project at Punjabi Bagh East, Delhi.",

@@ -5,7 +5,8 @@
  *
  * Stage k plays while T goes from k to k+1:
  *   0 dismantling · 1 earthwork · 2 excavation · 3 piling ·
- *   4 civil structure · 5 renovation/envelope · 6 interiors · 7 PMC/handover
+ *   4 civil structure · 5 MS (mild steel) work · 6 renovation/envelope ·
+ *   7 interiors · 8 PMC/handover
  */
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -28,6 +29,9 @@ interface Part {
   sy: number;
   sz: number;
   ry: number;
+  /** Tilt about x and z (rad) for inclined members; most parts have none */
+  rx?: number;
+  rz?: number;
   inn?: Key;
   out?: Key;
   seed: number;
@@ -147,7 +151,7 @@ const _s = new THREE.Vector3();
 
 function placePart(p: Part, T: number): boolean {
   let x = p.x, y = p.y, z = p.z, sx = p.sx, sy = p.sy, sz = p.sz;
-  let rx = 0, rz = 0;
+  let rx = p.rx ?? 0, rz = p.rz ?? 0;
   const ry = p.ry;
   const vin = p.inn ? smooth(local(T, p.inn)) : 1;
   const pout = p.out ? smooth(local(T, p.out)) : 0;
@@ -192,8 +196,8 @@ function placePart(p: Part, T: number): boolean {
       case "lift": {
         y += f * f * 10 + f * 2;
         const r = (p.seed - 0.5) * 2;
-        rx = f * r * 0.9;
-        rz = f * r * -0.7;
+        rx += f * r * 0.9;
+        rz += f * r * -0.7;
         x += f * r * 3;
         const k = 1 - f;
         sx *= k; sy *= k; sz *= k;
@@ -205,8 +209,8 @@ function placePart(p: Part, T: number): boolean {
         const r = (p.seed - 0.5) * 2;
         const k = 1 - f;
         y += f * 2.2 + (sy * f) / 2;
-        rx = f * r * 0.12;
-        rz = f * r * -0.1;
+        rx += f * r * 0.12;
+        rz += f * r * -0.1;
         sx *= k; sy *= k; sz *= k;
         break;
       }
@@ -271,6 +275,7 @@ export function buildModel(): Model {
   const conc = (c: string, a = 0.07) => grain(std(c, 0.86), 9, a);
 
   const M = {
+    ms: std("#3c4349", 0.42, 0.62),
     concrete: conc("#dcd8cf"),
     slab: conc("#e6e2d9", 0.06),
     core: conc("#c9c3b7"),
@@ -512,35 +517,112 @@ export function buildModel(): Model {
   coreLevel(LEVELS * FH + 0.3, LEVELS * FH + 3.4, 0.96);
   box("core", M.core, CORE.x0 - 0.2, CORE.x1 + 0.2, LEVELS * FH + 3.4, LEVELS * FH + 3.7, CORE.z0 - 0.2, CORE.z1 + 0.2, K(4, 0.98, 0.04, "drop"));
 
+  /* ===== stage 5: MS (mild steel) work =====
+   * An external escape stair up the left flank, a steel frame over the roof
+   * and a gate at the forecourt. All one dark steel colour, one batch. */
+  {
+    const member = (
+      x: number, y: number, z: number, w: number, len: number, d: number,
+      tx: number, tz: number, inn: Key,
+    ) =>
+      batch("ms", G.box, M.ms).parts.push({
+        x, y, z, sx: w, sy: len, sz: d, ry: 0, rx: tx, rz: tz, inn, seed: rnd(),
+      });
+    const ms = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, inn: Key) =>
+      box("ms", M.ms, x0, x1, y0, y1, z0, z1, inn);
+    const g = (o: number, w = 0.1, a: Anim = "grow") => K(5, o, w, a);
+
+    // escape stair: two flights per storey, side by side, joined by a half landing
+    const RUN = 4, STEPS = 10, TR = RUN / STEPS, HALF = FH / 2, RISE = HALF / STEPS;
+    const LEN = Math.hypot(RUN, HALF), ANG = Math.atan2(RUN, HALF);
+    const AX = [-13.7, -12.7], BX = [-14.8, -13.8]; // flight A (next to the building), flight B
+    const ZN = -1.4, ZF = ZN - RUN; // near and far landings
+    const TOP = LEVELS * FH + 0.3;
+    for (const [x, z] of [[-14.72, 0.12], [-14.72, ZF - 1.1], [-12.78, ZF - 1.1]] as const)
+      ms(x - 0.07, x + 0.07, 0, TOP + 1, z - 0.07, z + 0.07, g(0.02, 0.5));
+    for (let L = 0; L < LEVELS; L++) {
+      const y0 = L * FH + 0.3;
+      const o = 0.04 + L * 0.075;
+      const k = (d: number) => g(o + d, 0.09);
+      // landings and their guard rails
+      ms(BX[0]!, AX[1]!, y0 - 0.06, y0, ZN, 0.2, k(0));
+      ms(BX[0]!, AX[1]!, y0 + HALF - 0.06, y0 + HALF, ZF - 1.2, ZF, k(0.03));
+      ms(BX[0]!, BX[0]! + 0.05, y0 + 0.95, y0 + 1.0, ZN, 0.2, k(0.01));
+      ms(BX[0]!, AX[1]!, y0 + HALF + 0.95, y0 + HALF + 1.0, ZF - 1.2, ZF - 1.15, k(0.04));
+      for (const x of [BX[0]! + 0.05, AX[1]! - 0.05]) ms(x - 0.02, x + 0.02, y0 + HALF, y0 + HALF + 0.95, ZF - 1.15, ZF - 1.11, k(0.04));
+      for (let i = 0; i < STEPS; i++) {
+        // flight A rises away from the near landing, flight B comes back
+        const ya = y0 + (i + 1) * RISE, za = ZN - (i + 0.5) * TR;
+        ms(AX[0]!, AX[1]!, ya - 0.05, ya, za - TR * 0.45, za + TR * 0.45, k(0.01 + i * 0.008));
+        const yb = y0 + HALF + (i + 1) * RISE, zb = ZF + (i + 0.5) * TR;
+        ms(BX[0]!, BX[1]!, yb - 0.05, yb, zb - TR * 0.45, zb + TR * 0.45, k(0.04 + i * 0.008));
+      }
+      // stringers and handrails along each flight
+      for (const x of [AX[0]! + 0.03, AX[1]! - 0.03]) {
+        member(x, y0 - 0.15, ZN, 0.06, LEN, 0.26, -ANG, 0, k(0.01));
+        member(x, y0 + 0.9, ZN, 0.05, LEN, 0.05, -ANG, 0, k(0.03));
+      }
+      for (const x of [BX[0]! + 0.03, BX[1]! - 0.03]) {
+        member(x, y0 + HALF - 0.15, ZF, 0.06, LEN, 0.26, ANG, 0, k(0.04));
+        member(x, y0 + HALF + 0.9, ZF, 0.05, LEN, 0.05, ANG, 0, k(0.06));
+      }
+      for (const [x, z, y, d] of [
+        [AX[1]! - 0.03, ZN - 0.1, y0, 0.01], [AX[1]! - 0.03, ZF + 0.1, y0 + HALF, 0.03],
+        [BX[0]! + 0.03, ZF + 0.1, y0 + HALF, 0.05], [BX[0]! + 0.03, ZN - 0.1, y0 + FH, 0.07],
+      ] as const) ms(x - 0.02, x + 0.02, y, y + 0.98, z - 0.02, z + 0.02, k(d));
+    }
+
+    // roof frame: posts, two beams, rafters and braces over the front of the roof
+    const RY = TOP, BY = RY + 3.1;
+    const PX = [-11, -5.5, 0, 5.5, 11], PZ = [1.2, 7.4];
+    PX.forEach((x, i) => PZ.forEach((z, j) => ms(x - 0.1, x + 0.1, RY, BY, z - 0.1, z + 0.1, g(0.56 + i * 0.02 + j * 0.01, 0.1))));
+    for (const z of PZ) ms(-11.4, 11.4, BY, BY + 0.2, z - 0.11, z + 0.11, g(0.66, 0.12, "sweepX"));
+    for (let x = -11; x <= 11.01; x += 2.75) ms(x - 0.07, x + 0.07, BY + 0.2, BY + 0.34, 0.6, 8.0, g(0.7 + ((x + 11) / 22) * 0.1, 0.1, "drop"));
+    for (const z of PZ) {
+      const dx = 5.5, dy = 3.0, b = Math.atan2(-dx, dy), len = Math.hypot(dx, dy);
+      member(-11, RY + 0.1, z, 0.08, len, 0.08, 0, b, g(0.8, 0.08));
+      member(11, RY + 0.1, z, 0.08, len, 0.08, 0, -b, g(0.82, 0.08));
+    }
+
+    // gate across the forecourt: two posts, a leaf of bars between rails
+    const GZ = 13.2;
+    for (const x of [-5.1, 5.1]) {
+      ms(x - 0.18, x + 0.18, 0, 2.5, GZ - 0.18, GZ + 0.18, g(0.82, 0.1));
+      ms(x - 0.24, x + 0.24, 2.5, 2.62, GZ - 0.24, GZ + 0.24, g(0.88, 0.06));
+    }
+    for (const [y0, y1] of [[0.25, 0.34], [1.0, 1.06], [1.9, 1.99]] as const) ms(-4.9, 4.9, y0, y1, GZ - 0.05, GZ + 0.05, g(0.86, 0.1, "sweepX"));
+    for (let x = -4.5; x <= 4.51; x += 0.6) ms(x - 0.03, x + 0.03, 0.34, 1.9, GZ - 0.03, GZ + 0.03, g(0.88 + ((x + 4.5) / 9) * 0.06, 0.06));
+  }
+
   /* ===== stage 5: envelope / renovation ===== */
   for (let L = 0; L < LEVELS; L++) {
     const y0 = L * FH + 0.3, y1 = (L + 1) * FH - 0.45;
     const o = 0.2 + L * 0.085;
     // brick side walls (set inside slab edge)
-    box("brick", M.brick, -12.55, -12.15, y0, y1, -8.5, 8.4, K(5, o, 0.1, "grow"));
-    box("brick", M.brick, 12.15, 12.55, y0, y1, -8.5, 8.4, K(5, o, 0.1, "grow"));
+    box("brick", M.brick, -12.55, -12.15, y0, y1, -8.5, 8.4, K(6, o, 0.1, "grow"));
+    box("brick", M.brick, 12.15, 12.55, y0, y1, -8.5, 8.4, K(6, o, 0.1, "grow"));
     // back wall with a band of windows
-    box("brick", M.brick, -12.3, 12.3, y0, y0 + 1.0, -8.55, -8.2, K(5, o + 0.02, 0.1, "grow"));
-    box("brick", M.brick, -12.3, 12.3, y1 - 0.5, y1, -8.55, -8.2, K(5, o + 0.03, 0.1, "grow"));
+    box("brick", M.brick, -12.3, 12.3, y0, y0 + 1.0, -8.55, -8.2, K(6, o + 0.02, 0.1, "grow"));
+    box("brick", M.brick, -12.3, 12.3, y1 - 0.5, y1, -8.55, -8.2, K(6, o + 0.03, 0.1, "grow"));
   }
   // parapet
-  box("slab", M.slab, -12.6, 12.6, LEVELS * FH + 0.3, LEVELS * FH + 1.3, -8.6, -8.3, K(5, 0.82, 0.1, "grow"));
-  box("slab", M.slab, -12.6, -12.3, LEVELS * FH + 0.3, LEVELS * FH + 1.3, -8.6, slabZ1(LEVELS), K(5, 0.82, 0.1, "grow"));
-  box("slab", M.slab, 12.3, 12.6, LEVELS * FH + 0.3, LEVELS * FH + 1.3, -8.6, slabZ1(LEVELS), K(5, 0.82, 0.1, "grow"));
-  box("slab", M.slab, -12.6, 12.6, LEVELS * FH + 0.3, LEVELS * FH + 1.3, slabZ1(LEVELS) - 0.3, slabZ1(LEVELS), K(5, 0.84, 0.1, "grow"));
+  box("slab", M.slab, -12.6, 12.6, LEVELS * FH + 0.3, LEVELS * FH + 1.3, -8.6, -8.3, K(6, 0.82, 0.1, "grow"));
+  box("slab", M.slab, -12.6, -12.3, LEVELS * FH + 0.3, LEVELS * FH + 1.3, -8.6, slabZ1(LEVELS), K(6, 0.82, 0.1, "grow"));
+  box("slab", M.slab, 12.3, 12.6, LEVELS * FH + 0.3, LEVELS * FH + 1.3, -8.6, slabZ1(LEVELS), K(6, 0.82, 0.1, "grow"));
+  box("slab", M.slab, -12.6, 12.6, LEVELS * FH + 0.3, LEVELS * FH + 1.3, slabZ1(LEVELS) - 0.3, slabZ1(LEVELS), K(6, 0.84, 0.1, "grow"));
   // timber fins on the right half of the front, levels 2–6
   for (let L = 2; L <= 6; L++) {
     const y0 = (L - 1) * FH + 0.3, y1 = L * FH;
     const zf = 8.6 + Math.min(EXT[L - 1] ?? 0, EXT[L] ?? 0) - 0.05;
     for (let x = 2.4; x <= 12.2; x += 0.7) {
-      box("fin", M.timber, x - 0.07, x + 0.07, y0, y1, zf - 0.55, zf, K(5, 0.45 + (L - 2) * 0.08 + ((x - 2.4) / 10) * 0.06, 0.1, "grow"));
+      box("fin", M.timber, x - 0.07, x + 0.07, y0, y1, zf - 0.55, zf, K(6, 0.45 + (L - 2) * 0.08 + ((x - 2.4) / 10) * 0.06, 0.1, "grow"));
     }
   }
   // planters along deep cantilevers
   for (let L = 1; L <= LEVELS; L++) {
     if ((EXT[L] ?? 0) < 2) continue;
     const z1 = slabZ1(L);
-    box("green", M.green, -12.3, -2.2, L * FH + 0.3, L * FH + 0.85, z1 - 0.9, z1 - 0.2, K(5, 0.8 + L * 0.02, 0.1, "grow"));
+    box("green", M.green, -12.3, -2.2, L * FH + 0.3, L * FH + 0.85, z1 - 0.9, z1 - 0.2, K(6, 0.8 + L * 0.02, 0.1, "grow"));
   }
 
   /* ===== stage 6: interiors ===== */
@@ -550,44 +632,44 @@ export function buildModel(): Model {
     // glazing on the front, bay by bay — some rooms lit, some dark
     for (let bx = -12; bx < 12; bx += 2) {
       const lit = rnd() < 0.62;
-      box(lit ? "glassLit" : "glass", lit ? M.glassLit : M.glass, bx + 0.04, bx + 1.96, y0, y1, 8.3, 8.42, K(6, o + (bx + 12) * 0.004, 0.12, "grow"), undefined, false);
+      box(lit ? "glassLit" : "glass", lit ? M.glassLit : M.glass, bx + 0.04, bx + 1.96, y0, y1, 8.3, 8.42, K(7, o + (bx + 12) * 0.004, 0.12, "grow"), undefined, false);
     }
-    for (let x = -12; x <= 12.01; x += 2) box("mull", M.steel, x - 0.04, x + 0.04, y0, y1, 8.28, 8.45, K(6, o, 0.12, "grow"));
+    for (let x = -12; x <= 12.01; x += 2) box("mull", M.steel, x - 0.04, x + 0.04, y0, y1, 8.28, 8.45, K(7, o, 0.12, "grow"));
     // back windows
     for (let bx = -12; bx < 12; bx += 4) {
       const lit = rnd() < 0.5;
-      box(lit ? "glassLit" : "glass", lit ? M.glassLit : M.glass, bx + 0.1, bx + 3.9, y0 + 1.0, y1 - 0.5, -8.45, -8.3, K(6, o, 0.12, "grow"), undefined, false);
+      box(lit ? "glassLit" : "glass", lit ? M.glassLit : M.glass, bx + 0.1, bx + 3.9, y0 + 1.0, y1 - 0.5, -8.45, -8.3, K(7, o, 0.12, "grow"), undefined, false);
     }
     // floor finish
-    box("floor", M.floor, -12.1, 12.1, y0, y0 + 0.06, -8.1, 8.2, K(6, 0.02 + L * 0.05, 0.12, "sweepX"));
+    box("floor", M.floor, -12.1, 12.1, y0, y0 + 0.06, -8.1, 8.2, K(7, 0.02 + L * 0.05, 0.12, "sweepX"));
     // ceiling light panel
-    box("light", M.lightPanel, -11.6, 11.6, y1 - 0.03, y1, -7.5, 7.8, K(6, 0.55 + L * 0.05, 0.1, "pop"), undefined, false);
+    box("light", M.lightPanel, -11.6, 11.6, y1 - 0.03, y1, -7.5, 7.8, K(7, 0.55 + L * 0.05, 0.1, "pop"), undefined, false);
     // partitions & furniture (simple, model-like)
     const fo = 0.4 + L * 0.06;
-    box("furn", M.furniture, -10.5, -10.3, y0, y0 + 2.6, -3.6, 4.5, K(6, fo, 0.1, "grow"));
-    box("furn", M.furniture, 4.0, 4.2, y0, y0 + 2.6, -3.6, 2.0, K(6, fo, 0.1, "grow"));
-    box("furn", M.furniture, -7.5, -3.5, y0, y0 + 0.75, 3.0, 4.6, K(6, fo + 0.03, 0.1, "pop"));
-    box("furn", M.furniture, 6.0, 10.5, y0, y0 + 0.45, 3.4, 6.2, K(6, fo + 0.04, 0.1, "pop"));
-    box("furn", M.furniture, -1.5, 1.5, y0, y0 + 0.9, 5.4, 6.4, K(6, fo + 0.05, 0.1, "pop"));
+    box("furn", M.furniture, -10.5, -10.3, y0, y0 + 2.6, -3.6, 4.5, K(7, fo, 0.1, "grow"));
+    box("furn", M.furniture, 4.0, 4.2, y0, y0 + 2.6, -3.6, 2.0, K(7, fo, 0.1, "grow"));
+    box("furn", M.furniture, -7.5, -3.5, y0, y0 + 0.75, 3.0, 4.6, K(7, fo + 0.03, 0.1, "pop"));
+    box("furn", M.furniture, 6.0, 10.5, y0, y0 + 0.45, 3.4, 6.2, K(7, fo + 0.04, 0.1, "pop"));
+    box("furn", M.furniture, -1.5, 1.5, y0, y0 + 0.9, 5.4, 6.4, K(7, fo + 0.05, 0.1, "pop"));
   }
   // glass balustrades on the cantilevers
   for (let L = 1; L <= LEVELS - 1; L++) {
     if ((EXT[L] ?? 0) < 1) continue;
     const z1 = slabZ1(L);
-    box("glass", M.glass, -12.6, 12.6, L * FH + 0.3, L * FH + 1.35, z1 - 0.06, z1, K(6, 0.7 + L * 0.03, 0.1, "grow"), undefined, false);
+    box("glass", M.glass, -12.6, 12.6, L * FH + 0.3, L * FH + 1.35, z1 - 0.06, z1, K(7, 0.7 + L * 0.03, 0.1, "grow"), undefined, false);
   }
 
   /* ===== stage 7: handover — forecourt, landscape ===== */
-  box("pave", M.paving, -22, 22, 0, 0.1, 9.2, 13.6, K(7, 0.25, 0.3, "sweepX"));
-  box("pave", M.paving, -26, 26, 0, 0.12, -22, -17, K(7, 0.3, 0.3, "sweepX"));
+  box("pave", M.paving, -22, 22, 0, 0.1, 9.2, 13.6, K(8, 0.25, 0.3, "sweepX"));
+  box("pave", M.paving, -26, 26, 0, 0.12, -22, -17, K(8, 0.3, 0.3, "sweepX"));
   const trees: [number, number, number][] = [
     [-20, 11.8, 1.3], [-17.6, 12.4, 1.1], [17.4, 11.8, 1.25], [20, 12.5, 1.05],
     [-22, -16, 1.2], [-15, -19.5, 1.1], [6, -19.5, 1.2], [12, -19.8, 1.0], [23.5, -19, 1.15],
   ];
   trees.forEach(([x, z, r], i) => {
     const o = 0.4 + (i / trees.length) * 0.45;
-    batch("trunk", G.cyl, M.steel).parts.push({ x, y: 0, z, sx: 0.14, sy: 1.4, sz: 0.14, ry: 0, inn: K(7, o, 0.15, "grow"), seed: rnd() });
-    batch("tree", G.tree, M.tree).parts.push({ x, y: 1.0, z, sx: r * 2, sy: r * 2.6, sz: r * 2, ry: rnd() * 3, inn: K(7, o + 0.05, 0.15, "grow"), seed: rnd() });
+    batch("trunk", G.cyl, M.steel).parts.push({ x, y: 0, z, sx: 0.14, sy: 1.4, sz: 0.14, ry: 0, inn: K(8, o, 0.15, "grow"), seed: rnd() });
+    batch("tree", G.tree, M.tree).parts.push({ x, y: 1.0, z, sx: r * 2, sy: r * 2.6, sz: r * 2, ry: rnd() * 3, inn: K(8, o + 0.05, 0.15, "grow"), seed: rnd() });
   });
 
   /* ===== stage 0: dismantling =====
@@ -726,7 +808,7 @@ export function buildModel(): Model {
       }
       // crane: rises during piling, leaves during handover
       const cin = smooth(local(T, K(3, 0.55, 0.35, "grow")));
-      const cout = smooth(local(T, K(7, 0.05, 0.3, "lift")));
+      const cout = smooth(local(T, K(8, 0.05, 0.3, "lift")));
       crane.visible = cin > 0.001 && cout < 0.999;
       crane.scale.set(1, Math.max(0.001, cin * (1 - cout)), 1);
       crane.position.y = cout * 12;

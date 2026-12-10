@@ -1,7 +1,7 @@
 1) c-35 preet vihar 
 
 client name - Sanjay arora 
-architect - jafar Chaudhary 
+architect - Zafar Masud Chaudhary (Habitat Architects)
 area (inclusive of all floors) - 20,000 sqft
 project estimate cost - 5.5 Cr rupees
 project type - residential
@@ -28,7 +28,7 @@ overall time of completion - 22 months
 4) Punjabi bagh east
 
 client name - Sanjay Aggarwal
-architect - jafar chaudhary
+architect - Zafar Masud Chaudhary (Habitat Architects)
 area (inclusive of all floors) - 18,000 sqft
 project estimate cost - 3.5 Cr rupees
 project type - residential
@@ -48,7 +48,7 @@ overall time of completion - 24 months
 client name - Sirca Paints pvt ltd (Sanjay arora)
 architect - Mr. prabhat
 area (inclusive of all floors) - 2+ acre
-project estimate cost - 4.5 Cr rupees
+project estimate cost - 10.5 Cr rupees
 project type - industrial
 overall time of completion - 12 months
 
@@ -64,7 +64,7 @@ overall time of completion - 12 months
 8) vasant vihar
 
 client name - Prakash industries (Mr. Vikram Aggarwal)
-architect - Jaffar Chaudhary 
+architect - Zafar Masud Chaudhary (Habitat Architects)
 area (inclusive of all floors) - 22,000 sqft
 project estimate cost - 5.0 Cr rupees
 project type - residential

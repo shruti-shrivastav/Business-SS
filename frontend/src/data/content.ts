@@ -70,6 +70,18 @@ const ALL_SERVICES: readonly Service[] = [
     ],
   },
   {
+    // Not on the client's original site: the wording was written to match the
+    // other services, at the owner's request.
+    id: "ms-work",
+    name: "MS Work",
+    desc: "Mild steel fabrication and installation, including structural steel, staircases, railings, gates and related steel works.",
+    photos: [
+      "sirca-paint-nathupur-2/08", "sirca-paint-nathupur-1/10", "sirca-paint-nathupur-2/20", "sirca-paint-nathupur-1/14",
+      "sirca-paint-nathupur-2/09", "sirca-paint-nathupur-1/11", "sirca-paint-nathupur-2/11", "sirca-paint-nathupur-1/12",
+      "sirca-paint-nathupur-2/10", "sirca-paint-nathupur-2/21", "sirca-paint-nathupur-2/19", "sirca-paint-nathupur-1/13",
+    ],
+  },
+  {
     id: "renovation",
     name: "Renovation",
     desc: "Renovation and refurbishment of existing spaces and structures.",
