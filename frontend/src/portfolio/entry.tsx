@@ -1,11 +1,11 @@
-/** Build-time entry for scripts/brochure.mjs: renders the brochure to PDF bytes. */
+/** Build-time entry for scripts/portfolio.mjs: renders the portfolio to PDF bytes. */
 import { Font, renderToBuffer } from "@react-pdf/renderer";
-import Brochure, { type PhotoLoader } from "./Brochure";
-import { BROCHURE } from "./config";
+import Portfolio, { type PhotoLoader } from "./Portfolio";
+import { PORTFOLIO } from "./config";
 
-export const file = BROCHURE.file;
+export const file = PORTFOLIO.file;
 /** Cover, About, Services, Working, one page per project, closing */
-export const pageCount = () => BROCHURE.projects().length + 5;
+export const pageCount = () => PORTFOLIO.projects().length + 5;
 
 export function build(opts: { fonts: Record<400 | 500 | 600, string>; fontsExt: Record<400 | 500 | 600, string>; photo: PhotoLoader }) {
   Font.register({
@@ -18,5 +18,5 @@ export function build(opts: { fonts: Record<400 | 500 | 600, string>; fontsExt: 
     fonts: ([400, 500, 600] as const).map((w) => ({ src: opts.fontsExt[w], fontWeight: w })),
   });
   Font.registerHyphenationCallback((w) => [w]); // never break words with hyphens
-  return renderToBuffer(<Brochure photo={opts.photo} />);
+  return renderToBuffer(<Portfolio photo={opts.photo} />);
 }

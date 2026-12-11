@@ -6,11 +6,11 @@
   "packageManager": "pnpm@10.30.3",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs && node scripts/brochure.mjs dist",
+    "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs && node scripts/portfolio.mjs dist",
     "lint": "oxlint",
     "preview": "vite preview",
     "images": "sh scripts/thumbs.sh",
-    "brochure": "node scripts/brochure.mjs"
+    "portfolio": "node scripts/portfolio.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",

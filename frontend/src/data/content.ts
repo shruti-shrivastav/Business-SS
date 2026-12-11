@@ -130,8 +130,8 @@ export const ABOUT = {
   text: "SS Contractors provides construction and execution services across industrial, residential and commercial projects, from structural work through finishing.",
 } as const;
 
-/** The brochure PDF, built from this data by scripts/brochure.mjs and served from the site root */
-export const BROCHURE_FILE = "SS-Contractors-Brochure.pdf";
+/** The portfolio PDF, built from this data by scripts/portfolio.mjs and served from the site root */
+export const PORTFOLIO_FILE = "SS-Contractors-Portfolio.pdf";
 
 /** Experience and reach, supplied by the owner (2026-12-11) */
 export const REACH = {

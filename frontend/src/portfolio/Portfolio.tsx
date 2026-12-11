@@ -1,12 +1,12 @@
 /**
- * The downloadable brochure (SS-Contractors-Brochure.pdf), drawn straight to
+ * The downloadable portfolio (SS-Contractors-Portfolio.pdf), drawn straight to
  * PDF with @react-pdf/renderer: no browser involved.
  *
  * Every word and photo comes from the data the website uses
  * (data/content.ts, data/projects.ts), so editing those and rebuilding is all
- * it takes. `pnpm build` writes the PDF into dist/; `pnpm brochure` writes it
+ * it takes. `pnpm build` writes the PDF into dist/; `pnpm portfolio` writes it
  * into public/ for the dev server. Only the switches below are specific to
- * the brochure. Layout and colours are in this file; sizes are in mm.
+ * the portfolio. Layout and colours are in this file; sizes are in mm.
  */
 import { createContext, useContext, type ReactNode } from "react";
 import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
@@ -24,11 +24,11 @@ import {
   TYPE_PROJECTS,
 } from "../data/content";
 import { coverOf, formatProjectArea, formatProjectCategory, getProject, type Project } from "../data/projects";
-import { BROCHURE } from "./config";
+import { PORTFOLIO } from "./config";
 
 /** Turns a site photo path ("/mid/x/01.webp") into something the PDF can embed. `w` x `h` (mm) is the box it fills. */
 export type PhotoLoader = (src: string, w: number, h: number) => Promise<{ data: Buffer; format: "jpg" }>;
-const PhotoContext = createContext<PhotoLoader>(() => Promise.reject(new Error("brochure: no photo loader")));
+const PhotoContext = createContext<PhotoLoader>(() => Promise.reject(new Error("portfolio: no photo loader")));
 
 /* ---------- look ---------- */
 const C = {
@@ -155,7 +155,7 @@ function FactsSide() {
 
 /* ---------- pages ---------- */
 function Cover() {
-  const photos = HERO.photos.slice(0, BROCHURE.coverPhotos).map((id) => `/mid/${id}.webp`);
+  const photos = HERO.photos.slice(0, PORTFOLIO.coverPhotos).map((id) => `/mid/${id}.webp`);
   const cw = (W - 5) / 3;
   return (
     <Sheet dark>
@@ -279,7 +279,7 @@ function Working({ no }: { no: string }) {
 
 /** Column count for n photographs: whole rows only, as many photos as possible, the area well filled */
 function pickGrid(n: number) {
-  const { cols, gap, height, aspect } = BROCHURE.grid;
+  const { cols, gap, height, aspect } = PORTFOLIO.grid;
   let best = { cols: 1, rows: 0, w: W, h: 0 };
   let bestScore = -1;
   for (const c of cols) {
@@ -309,8 +309,8 @@ function ProjectPage({ p, n, total, no }: { p: Project; n: number; total: number
       ["Time of Completion", p.completionTime],
     ] as [string, string | null][]
   ).filter((f): f is [string, string] => !!f[1]);
-  const { gap } = BROCHURE.grid;
-  const dense = rest.length >= BROCHURE.grid.minPhotos; // enough photos for a grid: cover and facts side by side
+  const { gap } = PORTFOLIO.grid;
+  const dense = rest.length >= PORTFOLIO.grid.minPhotos; // enough photos for a grid: cover and facts side by side
   const grid = pickGrid(rest.length);
   const shown = rest.slice(0, grid.cols * grid.rows);
   const factLabel = { fontSize: 7, fontWeight: 600, letterSpacing: 0.9, textTransform: "uppercase", color: C.muted } as const;
@@ -400,7 +400,7 @@ function Closing() {
         <Text style={{ marginTop: "8mm", fontSize: 16, fontWeight: 500, color: C.earthL }}>{CONTACT.email}</Text>
         <Facts dark />
         <View style={{ flexDirection: "row", marginTop: "16mm" }}>
-          {BROCHURE.projects().slice(0, 3).map((p, i) => (
+          {PORTFOLIO.projects().slice(0, 3).map((p, i) => (
             <Pic key={p.id} src={coverOf(p).mid} w={tw} h={58} style={{ marginLeft: i ? "2.5mm" : 0 }} />
           ))}
         </View>
@@ -409,13 +409,13 @@ function Closing() {
   );
 }
 
-export default function Brochure({ photo }: { photo: PhotoLoader }) {
-  const projects = BROCHURE.projects();
+export default function Portfolio({ photo }: { photo: PhotoLoader }) {
+  const projects = PORTFOLIO.projects();
   let page = 1;
   const next = () => String(++page).padStart(2, "0");
   return (
     <PhotoContext.Provider value={photo}>
-    <Document title="SS Contractors — Brochure" author="SS Contractors" subject={HERO.sub}>
+    <Document title="SS Contractors — Portfolio" author="SS Contractors" subject={HERO.sub}>
       <Cover />
       <About no={next()} />
       <Services no={next()} />

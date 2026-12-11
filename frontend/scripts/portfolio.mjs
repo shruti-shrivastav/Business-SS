@@ -1,7 +1,7 @@
-// Builds the brochure PDF.
-//   node scripts/brochure.mjs [outDir]      (default: public; `pnpm build` passes dist)
-//   pnpm brochure                           (writes public/SS-Contractors-Brochure.pdf for the dev server)
-// The pages are src/brochure/Brochure.tsx, drawn to PDF by @react-pdf/renderer
+// Builds the portfolio PDF.
+//   node scripts/portfolio.mjs [outDir]      (default: public; `pnpm build` passes dist)
+//   pnpm portfolio                           (writes public/SS-Contractors-Portfolio.pdf for the dev server)
+// The pages are src/portfolio/Portfolio.tsx, drawn to PDF by @react-pdf/renderer
 // from the same data the site uses (src/data/*). No browser needed. sharp turns
 // the WebP photos into right-sized JPEGs, since PDF can't embed WebP.
 import fs from "node:fs/promises";
@@ -13,13 +13,13 @@ import sharp from "sharp";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pub = path.join(root, "public");
 const outDir = path.resolve(root, process.argv[2] ?? "public");
-const work = path.join(root, "dist-brochure"); // inside the project so react etc. resolve; gitignored
+const work = path.join(root, "dist-portfolio"); // inside the project so react etc. resolve; gitignored
 const DPI = 240; // sharpness of the printed photos
 const QUALITY = 82;
 
 try {
   // the TypeScript page + data -> one node module
-  execFileSync("npx", ["vite", "build", "--ssr", "src/brochure/entry.tsx", "--outDir", work, "--emptyOutDir", "--logLevel", "error"], { cwd: root, stdio: "inherit" });
+  execFileSync("npx", ["vite", "build", "--ssr", "src/portfolio/entry.tsx", "--outDir", work, "--emptyOutDir", "--logLevel", "error"], { cwd: root, stdio: "inherit" });
   const { build, file, pageCount } = await import(pathToFileURL(path.join(work, "entry.js")).href);
 
   // photo -> JPEG at the size it prints at; each (photo, width) done once
@@ -56,10 +56,10 @@ try {
   await fs.mkdir(outDir, { recursive: true });
   const out = path.join(outDir, file);
   await fs.writeFile(out, pdf);
-  console.log(`brochure: ${path.relative(root, out)} (${Math.round(pdf.length / 1024)} KB, ${cache.size} photos)`);
+  console.log(`portfolio: ${path.relative(root, out)} (${Math.round(pdf.length / 1024)} KB, ${cache.size} photos)`);
   // a page whose content is too long spills onto an extra page: refuse that
   const pages = (pdf.toString("latin1").match(/\/Type \/Page(?!s)/g) ?? []).length;
-  if (pages !== pageCount()) throw new Error(`brochure: ${pages} pages, expected ${pageCount()}: some page's content is too long`);
+  if (pages !== pageCount()) throw new Error(`portfolio: ${pages} pages, expected ${pageCount()}: some page's content is too long`);
 } finally {
   await fs.rm(work, { recursive: true, force: true });
 }

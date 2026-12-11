@@ -112,7 +112,11 @@ html.menu-open, html.lb-open { overflow: hidden; }
 .nav-links a:hover { opacity: 1; }
 .nav-dl { margin-right: -24px; } /* sits close to the main button: gap 36px -> 12px */
 .nav-dl .ic, .nav-dl:hover .ic { transform: none; }
+.nav-dl.is-busy { opacity: 1; cursor: progress; } /* the spinner is the feedback: do not dim */
 .nav-dl-m { display: none; }
+.spinner { flex: none; display: inline-block; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.is-busy { cursor: progress; }
 @media (max-width: 1100px) { .dl-long { display: none; } }
 @media (min-width: 861px) and (max-width: 1020px) {
   .nav { gap: 24px; }
@@ -130,7 +134,8 @@ html.menu-open, html.lb-open { overflow: hidden; }
 .menu[hidden] { display: none; }
 .menu a:not(.btn) { font: 500 2.2rem/1.2 var(--sans); letter-spacing: -0.02em; padding: 14px 0; border-bottom: 1px solid var(--line-d); }
 .menu .btn { margin-top: auto; }
-.menu .menu-dl { display: flex; align-items: center; justify-content: space-between; }
+.menu .menu-dl { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; width: 100%; text-align: left; font: 500 2.2rem/1.2 var(--sans); letter-spacing: -0.02em; padding: 14px 0; border-bottom: 1px solid var(--line-d); }
+.menu .menu-dl[disabled] { opacity: 1; }
 .menu .menu-dl .ic { color: var(--earth-l); }
 .nav.open { background: var(--night); color: var(--paper); border-color: var(--line-d); }
 
@@ -396,7 +401,8 @@ html.menu-open, html.lb-open { overflow: hidden; }
 .foot-mail { display: inline-block; margin-top: 18px; color: var(--paper); border-bottom: 1px solid var(--earth-l); padding-bottom: 2px; }
 .foot h2 { font: 500 11px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: #8f8b80; margin-bottom: 16px; }
 .foot li a { display: inline-block; padding: 5px 0; transition: color 0.2s; }
-.foot li a:hover { color: var(--paper); }
+.foot li a:hover, .foot-dl:hover { color: var(--paper); }
+.foot-dl { display: inline-flex; align-items: center; gap: 8px; padding: 5px 0; transition: color 0.2s; }
 .foot-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--line-d); font-size: 13px; color: #8f8b80; }
 
 /* =====================================================================
@@ -536,6 +542,7 @@ html.menu-open, html.lb-open { overflow: hidden; }
   .nav { gap: 12px; }
   .nav-links, .nav-cta, .nav-dl { display: none; }
   .nav-dl-m { display: grid; place-items: center; width: 44px; height: 44px; margin-left: auto; }
+  .nav-dl-m:disabled { opacity: 1; }
   .burger { display: block; margin-left: 0; margin-right: -10px; }
   .brand img { width: 36px; height: 36px; }
 

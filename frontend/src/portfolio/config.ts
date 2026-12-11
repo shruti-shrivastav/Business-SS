@@ -1,10 +1,10 @@
-/** Switches for the brochure (src/brochure/Brochure.tsx). Everything else comes from src/data/*. */
-import { BROCHURE_FILE } from "../data/content";
+/** Switches for the portfolio (src/portfolio/Portfolio.tsx). Everything else comes from src/data/*. */
+import { PORTFOLIO_FILE } from "../data/content";
 import { getFeaturedProjectsData, type Project } from "../data/projects";
 
-export const BROCHURE = {
+export const PORTFOLIO = {
   /** Output file name */
-  file: BROCHURE_FILE,
+  file: PORTFOLIO_FILE,
   /**
    * The photo grid on a project page. Per project, the column count that
    * shows the most photographs in whole rows while filling the space is
