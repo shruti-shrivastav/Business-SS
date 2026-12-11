@@ -4,6 +4,7 @@ import { Icon } from "./Icon";
 import { NAV_ITEMS } from "../data/content";
 import DownloadButton from "./DownloadButton";
 import { scrollToY } from "../lib/pager";
+import { setBrowserColor, setTheme, useTheme } from "../lib/theme";
 
 
 export default function Nav() {
@@ -11,10 +12,15 @@ export default function Nav() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [onHero, setOnHero] = useState(true);
+  const theme = useTheme();
   const home = pathname === "/";
 
   useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 8);
+    const on = () => {
+      setScrolled(window.scrollY > 8);
+      setOnHero(window.scrollY < window.innerHeight * 0.5);
+    };
     on();
     addEventListener("scroll", on, { passive: true });
     return () => removeEventListener("scroll", on);
@@ -30,6 +36,12 @@ export default function Nav() {
     document.documentElement.classList.toggle("menu-open", open);
   }, [open]);
 
+  // light mode: the nav is dark only over the (dark) hero, on the home page
+  const dark = theme === "dark" || (home && onHero && !open);
+  useEffect(() => {
+    setBrowserColor(theme === "dark" || (home && onHero) ? "#171a12" : "#f3f0e9");
+  }, [theme, home, onHero]);
+
   const go = (id: string) => (e: React.MouseEvent) => {
     e.preventDefault();
     setOpen(false);
@@ -41,7 +53,7 @@ export default function Nav() {
   };
 
   return (
-    <header className={`nav dark${scrolled ? " scrolled" : ""}${open ? " open" : ""}`}>
+    <header className={`nav${dark ? " dark" : ""}${scrolled ? " scrolled" : ""}${open ? " open" : ""}`}>
       <Link
         to="/"
         className="brand"
@@ -72,6 +84,14 @@ export default function Nav() {
         Start a Project <Icon name="arrow" size={16} />
       </a>
       <DownloadButton className="nav-dl-m" iconSize={22} />
+      <button
+        type="button"
+        className="theme-toggle"
+        aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+        onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+      >
+        <Icon name={theme === "dark" ? "sun" : "moon"} size={18} />
+      </button>
       <button type="button" className="burger" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <i />
         <i />

@@ -86,6 +86,7 @@ export default function BuildStory() {
       progressRef.current = p;
       // where the model starts fading: the hero text line, then the services'
       const pin = pinRef.current, t0 = textRefs.current[0], t1 = textRefs.current[1];
+      pin?.style.setProperty("--lt", Math.min(1, p).toFixed(3));
       if (pin && t0 && t1) {
         const k = Math.min(1, p);
         pin.style.setProperty("--fy", `${Math.round(t0.offsetTop + (t1.offsetTop - t0.offsetTop) * k)}px`);
@@ -154,6 +155,7 @@ export default function BuildStory() {
       <div className="pin" ref={pinRef}>
         <PhotoGrid sets={PHOTO_SETS} active={active} />
         <div className="pin-shade" />
+        <div className="pin-paper" />
         <div className="stage" ref={stageRef} />
 
         <div className="story-text">
