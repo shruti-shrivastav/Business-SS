@@ -6,10 +6,11 @@
   "packageManager": "pnpm@10.30.3",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
+    "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs && node scripts/brochure.mjs dist",
     "lint": "oxlint",
     "preview": "vite preview",
-    "images": "sh scripts/thumbs.sh"
+    "images": "sh scripts/thumbs.sh",
+    "brochure": "node scripts/brochure.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
@@ -20,6 +21,8 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",
+    "@fontsource/dm-sans": "^5.3.1",
+    "@react-pdf/renderer": "^4.9.2",
     "@rolldown/plugin-babel": "^0.2.3",
     "@types/babel__core": "^7.20.5",
     "@types/node": "^24.13.3",
@@ -30,6 +33,7 @@
     "babel-plugin-react-compiler": "^1.0.0",
     "oxlint": "^1.81.0",
     "playwright": "^1.63.0",
+    "sharp": "^0.35.6",
     "typescript": "~6.0.2",
     "vite": "^8.3.0"
   }

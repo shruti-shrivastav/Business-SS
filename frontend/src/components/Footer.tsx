@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { CONTACT, FOOTER_TEXT, NAV_ITEMS, SERVICES } from "../data/content";
+import { BROCHURE_FILE, CONTACT, FOOTER_TEXT, NAV_ITEMS, SERVICES } from "../data/content";
 
 export default function Footer() {
   return (
@@ -22,6 +22,11 @@ export default function Footer() {
             ))}
             <li>
               <Link to="/projects">All Projects</Link>
+            </li>
+            <li>
+              <a href={`/${BROCHURE_FILE}`} download>
+                Download Brochure (PDF)
+              </a>
             </li>
           </ul>
         </div>

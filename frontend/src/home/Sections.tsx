@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
-import { ABOUT, APPROACH_STEPS, ARCHITECT_POINTS, ARCHITECTS, FOUNDER_PROFILE, PROJECT_TYPES, TYPE_PROJECTS } from "../data/content";
+import { ABOUT, APPROACH_STEPS, ARCHITECT_POINTS, ARCHITECTS, FOUNDER_PROFILE, PROJECT_TYPES, REACH, TYPE_PROJECTS } from "../data/content";
 import { coverOf, formatProjectArea, formatProjectCategory, getFeaturedProjectsData, getProject, type ProjectCategory } from "../data/projects";
 import { useReveal } from "../lib/hooks";
 import { Icon } from "../components/Icon";
@@ -17,6 +17,22 @@ export function About() {
           <Label num="06" text="About" />
           <h2 className="h2">{ABOUT.title}</h2>
           <p className="lead">{ABOUT.text}</p>
+          <dl className="about-facts">
+            <div>
+              <dt>{REACH.yearsLabel}</dt>
+              <dd className="big">{REACH.years}</dd>
+            </div>
+            <div>
+              <dt>{REACH.placesLabel}</dt>
+              <dd>
+                <ul>
+                  {REACH.places.map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          </dl>
         </div>
         {/* framed portrait card with drafting corners */}
         <figure className="founder rv">

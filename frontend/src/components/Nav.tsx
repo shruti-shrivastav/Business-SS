@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Icon } from "./Icon";
-import { NAV_ITEMS } from "../data/content";
+import { BROCHURE_FILE, NAV_ITEMS } from "../data/content";
 import { scrollToY } from "../lib/pager";
 
 
@@ -64,8 +64,17 @@ export default function Nav() {
           </a>
         ))}
       </nav>
+      <a href={`/${BROCHURE_FILE}`} download className="btn btn-line btn-sm nav-dl" aria-label="Download brochure (PDF)">
+        <Icon name="download" size={16} />
+        <span>
+          <span className="dl-long">Download </span>Brochure
+        </span>
+      </a>
       <a href="/#contact" className="btn btn-earth btn-sm nav-cta" onClick={go("contact")}>
         Start a Project <Icon name="arrow" size={16} />
+      </a>
+      <a href={`/${BROCHURE_FILE}`} download className="nav-dl-m" aria-label="Download brochure (PDF)">
+        <Icon name="download" size={22} />
       </a>
       <button type="button" className="burger" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <i />
@@ -80,6 +89,9 @@ export default function Nav() {
         <Link to="/projects" onClick={() => setOpen(false)}>
           All Projects
         </Link>
+        <a href={`/${BROCHURE_FILE}`} download className="menu-dl" onClick={() => setOpen(false)}>
+          Download Brochure <Icon name="download" size={24} />
+        </a>
         <a href="/#contact" className="btn btn-earth" onClick={go("contact")}>
           Start a Project <Icon name="arrow" size={18} />
         </a>

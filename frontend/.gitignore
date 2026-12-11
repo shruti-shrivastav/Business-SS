@@ -27,3 +27,6 @@ dist-ssr
 # Python (scripts/videos.py)
 __pycache__/
 *.pyc
+
+dist-brochure
+public/SS-Contractors-Brochure.pdf

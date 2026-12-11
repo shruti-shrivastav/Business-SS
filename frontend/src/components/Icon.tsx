@@ -20,6 +20,7 @@ const PATHS = {
   mail: "M3 5h18v14H3zM3 6l9 7 9-7",
   pin: "M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
   grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  download: "M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14",
   expand: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
 } as const;
 

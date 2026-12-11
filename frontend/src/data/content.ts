@@ -130,6 +130,17 @@ export const ABOUT = {
   text: "SS Contractors provides construction and execution services across industrial, residential and commercial projects, from structural work through finishing.",
 } as const;
 
+/** The brochure PDF, built from this data by scripts/brochure.mjs and served from the site root */
+export const BROCHURE_FILE = "SS-Contractors-Brochure.pdf";
+
+/** Experience and reach, supplied by the owner (2026-12-11) */
+export const REACH = {
+  years: "25+",
+  yearsLabel: "Years of Experience",
+  placesLabel: "Cities & States Served",
+  places: ["Delhi NCR", "Goa", "Uttarakhand", "Haryana"],
+} as const;
+
 export const ARCHITECTS = {
   title: ["Your Design.", "Our Execution."],
   text: "We work with architects and design teams to translate drawings, specifications and design intent into accurately executed spaces.",
