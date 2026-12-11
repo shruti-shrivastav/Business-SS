@@ -39,7 +39,7 @@ export default function Nav() {
   // light mode: the nav is dark only over the (dark) hero, on the home page
   const dark = theme === "dark" || (home && onHero && !open);
   useEffect(() => {
-    setBrowserColor(theme === "dark" || (home && onHero) ? "#171a12" : "#f3f0e9");
+    setBrowserColor(theme === "dark" || (home && onHero) ? "#0d1a2d" : "#eef2f7");
   }, [theme, home, onHero]);
 
   const go = (id: string) => (e: React.MouseEvent) => {
